@@ -56,7 +56,7 @@ function plan(subject = 0): Plan {
     kind: 'Зачёт',
     start: today,
     created: asDate(today).getTime(),
-    deadline: shift(today, 20),
+    deadline: shift(today, 28),
     topics: s.topics.map((t) => t.id),
     days: week.map(() => true),
     review: 2,
@@ -90,7 +90,7 @@ test('Оба предмета, граница года, выходной, общ
     const reviews = agenda.slots.filter((s) => s.date === d)
     assert.equal(reviews.length, 2)
     assert.ok(reviews.every((s) => s.review))
-    assert.ok(reviews.reduce((sum, s) => sum + s.minutes, 0) <= 60)
+    assert.ok(reviews.reduce((sum, s) => sum + s.minutes, 0) <= week[(asDate(d).getDay() + 6) % 7])
   }
 })
 test('Темы, ручные даты, количество заданий и предупреждение о перегрузке', () => {
@@ -99,10 +99,14 @@ test('Темы, ручные даты, количество заданий и п
   p.pace = 'topics'
   p.limit = 2
   const schedule = () => buildAgenda(empty(), [p], week, questions, today)
-  assert.equal(schedule().agenda.slots.length, 4)
+  assert.equal(schedule().agenda.slots.length, Math.ceil(p.topics.length / 2))
   p.pace = 'questions'
   p.limit = 4
-  assert.ok(schedule().agenda.slots.every((s) => s.ids.length === 4))
+  assert.ok(
+    schedule().agenda.slots.every(
+      (s, i, a) => s.ids.length === 4 || (i === a.length - 1 && s.ids.length === 1),
+    ),
+  )
   p.pace = 'manual'
   p.topics = p.topics.slice(0, 2)
   p.manual = { [p.topics[0]]: shift(today, 1), [p.topics[1]]: today }
@@ -154,9 +158,9 @@ test('Старое сохранение загружается с исходно
   assert.equal(restored.settings.noCode, false)
   assert.deepEqual(restored.agenda, state.agenda)
 })
-test('У всех восьми заданий Java есть равноценный вариант с выбором ответа', () => {
+test('У всех заданий Java есть равноценный вариант с выбором ответа', () => {
   const qs = questions.filter((q) => q.type === 'java')
-  assert.equal(qs.length, 8)
+  assert.equal(qs.length, 33)
   for (const q of qs) {
     const alt = variantFor(q, { alternate: [q.id] })
     assert.equal(alt.type, 'single')

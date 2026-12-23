@@ -34,6 +34,8 @@ export const sessionSchema = z
     ids: z.array(z.string()).min(1),
     pos: z.int().nonnegative(),
     answers: dict(answer),
+    bugs: z.array(z.string()).optional(),
+    labDrafts: dict(dict(answer)).optional(),
     alternate: z.array(z.string()).optional(),
     drafts: dict(answer).optional(),
     order: dict(z.array(z.int().nonnegative())),

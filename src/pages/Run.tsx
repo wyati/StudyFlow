@@ -32,7 +32,7 @@ import { Bar, Favorite, IconButton, Media, Modal, Rich } from '../ui'
 import { Inputs, selectChoice } from '../questions/Inputs'
 import { ContextOptions, Feedback, Solution } from '../questions/Feedback'
 import { describe as describeAnswer } from '../questions/assess'
-import { variantFor, swapFormat } from '../variants'
+import { variantFor, swapFormat, labFormat } from '../variants'
 import { ArrowLeftRight, PenLine, Mic } from 'lucide-react'
 const ratings = ['Не знаю', 'Сложно', 'Знаю', 'Легко']
 export function Run({ s, focus, toggleFocus }: { s: Session; focus: boolean; toggleFocus: () => void }) {
@@ -305,15 +305,33 @@ export function Run({ s, focus, toggleFocus }: { s: Session; focus: boolean; tog
                 <Favorite id={id} />
               </div>
             </div>
-            {original.type === 'java' && original.alternative && !locked && !a.flipped && !reviewing && (
-              <button
-                className="link self-start"
-                onClick={() => edit((x) => swapFormat(x, original, data.settings.mix))}
-              >
-                <ArrowLeftRight />
-                Другой формат · {q.type === 'java' ? 'без написания кода' : 'написать код'}
-              </button>
-            )}
+            {original.type === 'java' &&
+              original.alternative &&
+              !locked &&
+              !a.flipped &&
+              !reviewing &&
+              (original.bug ? (
+                <div className="wrap">
+                  {['Написать код', 'Выбрать код', 'Найти ошибку'].map((label, i) => (
+                    <button
+                      key={i}
+                      aria-pressed={i === labFormat(s, id)}
+                      className={i === labFormat(s, id) ? 'primary' : 'secondary'}
+                      onClick={() => edit((x) => swapFormat(x, original, data.settings.mix, i))}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+              ) : (
+                <button
+                  className="link self-start"
+                  onClick={() => edit((x) => swapFormat(x, original, data.settings.mix))}
+                >
+                  <ArrowLeftRight />
+                  Другой формат · {q.type === 'java' ? 'без написания кода' : 'написать код'}
+                </button>
+              ))}
             {cards ? (
               <>
                 <div
@@ -373,7 +391,7 @@ export function Run({ s, focus, toggleFocus }: { s: Session; focus: boolean; tog
                   <Rich text={q.prompt} />
                 </h2>
                 <Media q={q} />
-                {!locked && !a.offline && <Inputs key={id + q.type} {...props} />}
+                {!locked && !a.offline && <Inputs key={id + q.type + labFormat(s, id)} {...props} />}
                 {!locked && isSelf && (
                   <button
                     className="secondary self-start"

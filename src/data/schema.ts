@@ -74,6 +74,17 @@ const base = z.object({
   snippet: text.optional(),
   points: z.int().positive().optional(),
 })
+const formatSchema = z
+  .object({
+    prompt: text,
+    hint: text,
+    explanation: text,
+    snippet: text.optional(),
+    options,
+    answer: ix,
+  })
+  .refine((v) => v.answer < v.options.length)
+  .optional()
 export const questionSchema = z
   .discriminatedUnion('type', [
     base.extend({ type: z.literal('single'), options, answer: ix }),
@@ -97,17 +108,8 @@ export const questionSchema = z
     }),
     base.extend({
       type: z.literal('java'),
-      alternative: z
-        .object({
-          prompt: text,
-          hint: text,
-          explanation: text,
-          snippet: text.optional(),
-          options,
-          answer: ix,
-        })
-        .refine((v) => v.answer < v.options.length)
-        .optional(),
+      alternative: formatSchema,
+      bug: formatSchema,
       answer: text,
       starter: z.string(),
       wrap: z.enum(['none', 'class', 'method']),

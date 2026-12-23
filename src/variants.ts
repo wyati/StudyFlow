@@ -15,7 +15,7 @@ export function indexHistory(history: { until: number; question: Question }[]) {
 }
 export function variantFor(
   q: Question,
-  s: Pick<Session, 'alternate'> & { start?: number },
+  s: Pick<Session, 'alternate' | 'bugs'> & { start?: number },
   history = revisions,
 ): Question {
   if (s.start !== undefined) q = history.get(q.id)?.find((v) => v.until > s.start!)?.question ?? q
@@ -27,13 +27,35 @@ export function variantFor(
     type: 'single',
     difficulty: q.difficulty,
     points: points(q),
-    ...q.alternative,
+    ...(q.bug && s.bugs?.includes(q.id) ? q.bug : q.alternative),
   }
 }
-export function swapFormat(s: Session, original: Question, mix: boolean) {
+export function labFormat(s: Session, id: string) {
+  return s.bugs?.includes(id) ? 2 : s.alternate?.includes(id) ? 1 : 0
+}
+export function swapFormat(s: Session, original: Question, mix: boolean, target?: number) {
   const id = original.id
   if (s.submitted || s.answers[id]?.checked || original.type !== 'java' || !original.alternative) return
   const active = s.alternate?.includes(id)
+  if (original.bug) {
+    const from = labFormat(s, id),
+      to = target ?? (active ? 0 : 1)
+    if (from === to) return
+    const prev = s.answers[id] || {}
+    s.labDrafts ??= {}
+    const saved = (s.labDrafts[id] ??= {})
+    saved[from] = prev
+    s.answers[id] = { ...saved[to], flag: prev.flag, hint: prev.hint }
+    s.alternate = (s.alternate || []).filter((k) => k !== id)
+    s.bugs = (s.bugs || []).filter((k) => k !== id)
+    if (to) s.alternate.push(id)
+    if (to === 2) s.bugs.push(id)
+    s.order[id] = shuffled(
+      choices(variantFor(original, s)).map((_, i) => i),
+      mix,
+    )
+    return
+  }
   s.alternate = active ? s.alternate!.filter((k) => k !== id) : [...(s.alternate || []), id]
   const prev = s.answers[id] || {},
     next = s.drafts?.[id] || {}
