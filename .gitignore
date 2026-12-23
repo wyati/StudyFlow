@@ -1,0 +1,12 @@
+node_modules
+dist
+test-results
+playwright-report
+*.local
+screenshots
+*.tsbuildinfo
+*.sfbackup
+*.studyflow
+*.zip
+StudyFlow.html
+.env*

@@ -1,0 +1,93 @@
+.backups {
+  overflow-wrap: anywhere;
+}
+.backup-status {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--edge);
+  background: color-mix(in srgb, var(--accent) 6%, transparent);
+  border-radius: 14px;
+}
+.backup-status strong {
+  display: block;
+  margin-top: 3px;
+}
+.backup-actions > * {
+  flex: 1 1 175px;
+}
+.backup-actions input[hidden] {
+  display: none;
+}
+.backup-period {
+  max-width: 180px;
+}
+.backup-details {
+  border-block-start: 1px solid var(--edge);
+  padding-top: 10px;
+}
+.backup-details summary {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 34px;
+  cursor: pointer;
+  font-weight: 550;
+}
+.backup-details summary svg {
+  flex-shrink: 0;
+  color: var(--lilac);
+}
+.backup-details summary svg:last-child {
+  margin-left: auto;
+}
+.backup-details[open] summary svg:last-child {
+  transform: rotate(180deg);
+}
+.backup-details > p,
+.backup-details > div {
+  margin-top: 10px;
+  font-size: 0.88rem;
+  overflow-wrap: anywhere;
+}
+.backup-table {
+  width: 100%;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+.backup-table :is(td, th) {
+  border-bottom: 1px solid var(--edge);
+  text-align: right;
+  padding: 6px 2px;
+}
+.backup-table :is(td, th):first-child {
+  text-align: left;
+}
+.backup-select select {
+  margin-top: 6px;
+}
+.backup-confirm {
+  position: sticky;
+  bottom: 0;
+  background: var(--panel);
+  padding-block: 10px;
+  border-top: 1px solid var(--edge);
+}
+.backup-confirm button {
+  flex: auto;
+}
+.backup-table :is(td, th) {
+  padding-inline: 8px;
+}
+@media (max-width: 540px) {
+  .backup-period {
+    max-width: none;
+  }
+  .backup-actions > * {
+    flex-basis: 100%;
+  }
+  .backup-table {
+    font-size: 0.8rem;
+  }
+}

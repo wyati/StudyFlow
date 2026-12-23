@@ -1,0 +1,1697 @@
+{
+  "version": 1,
+  "questions": [
+    {
+      "id": "oop-1-exam",
+      "topic": "oop-1",
+      "origin": {
+        "kind": "topic",
+        "number": 1
+      },
+      "type": "essay",
+      "difficulty": "Средний",
+      "prompt": "Наследование и доступ к экземплярам класса. Конструкторы и наследование.",
+      "answer": "Класс-наследник указывает один непосредственный суперкласс через extends. Объект подкласса содержит состояние родительской части. Ссылка на экземпляр даёт доступ к полям и методам в пределах видимости, а this обозначает текущий объект.\n\nЧлены public доступны везде, private нельзя использовать напрямую из отдельного класса-наследника. Доступ без модификатора ограничен пакетом. Члены protected доступны в пакете и наследникам. За пределами пакета для доступа из наследника через ссылку действует ограничение на тип этой ссылки.\n\nКонструкторы не наследуются. При создании объекта сначала инициализируется родительская часть, затем поля и тело конструктора потомка. В Java 17 конструктор начинает цепочку с super(...) или this(...). При отсутствии явного вызова компилятор подставляет super(). Для этого нужен доступный конструктор родителя без параметров.",
+      "hint": "Раскройте три пункта — связь классов, видимость полей и порядок инициализации.",
+      "explanation": "Например, у класса Person есть только Person(String name). Тогда конструктор Student(String name) должен передать имя через super(name) непосредственно или через другой конструктор Student.",
+      "criteria": [
+        {
+          "title": "Связь подкласса и родителя",
+          "weight": 3,
+          "groups": [
+            [
+              "наслед",
+              "подкласс",
+              "потом"
+            ],
+            [
+              "extends",
+              "суперкласс",
+              "родител"
+            ]
+          ],
+          "phrases": [
+            "расширяет класс",
+            "наследует класс"
+          ]
+        },
+        {
+          "title": "Доступ к членам экземпляра",
+          "weight": 3,
+          "groups": [
+            [
+              "private",
+              "закрыт"
+            ],
+            [
+              "protected",
+              "защищ",
+              "пакет"
+            ]
+          ],
+          "phrases": [
+            "Члены protected доступны в пакете",
+            "private недоступен напрямую",
+            "private недоступны напрямую"
+          ]
+        },
+        {
+          "title": "Конструкторы и инициализация",
+          "weight": 4,
+          "groups": [
+            [
+              "конструктор"
+            ],
+            [
+              "super",
+              "сначала",
+              "перв"
+            ]
+          ],
+          "phrases": [
+            "конструкторы не наследуются",
+            "сначала вызывается конструктор родителя"
+          ]
+        }
+      ],
+      "mistakes": [
+        "конструкторы наследуются",
+        "private доступен всем"
+      ]
+    },
+    {
+      "id": "oop-1-1",
+      "topic": "oop-1",
+      "origin": {
+        "kind": "exercise",
+        "number": 1
+      },
+      "type": "single",
+      "difficulty": "Базовый",
+      "prompt": "У класса Parent есть только доступный конструктор Parent(int n). Какой конструктор класса Child extends Parent корректен в Java 17?",
+      "answer": 1,
+      "hint": "Какой вызов компилятор вставит в пустое тело?",
+      "explanation": "Вызов super(1) выбирает существующий конструктор родителя. В остальных вариантах требуется отсутствующий Parent() либо нарушено правило вызова конструктора.",
+      "options": [
+        "Child() { }",
+        "Child() { super(1); }",
+        "Child() { super(); }",
+        "Child() { Parent(1); }"
+      ]
+    },
+    {
+      "id": "oop-1-2",
+      "topic": "oop-1",
+      "origin": {
+        "kind": "exercise",
+        "number": 1
+      },
+      "type": "multiple",
+      "difficulty": "Средний",
+      "prompt": "Два отдельных класса находятся в одном пакете. Какие поля родителя доступны в коде подкласса напрямую?",
+      "answer": [
+        0,
+        2,
+        3
+      ],
+      "hint": "Учитывайте совпадение пакетов.",
+      "explanation": "В одном пакете доступны public, protected и поля с пакетным доступом. Закрытое поле родителя доступно через его собственные методы.",
+      "options": [
+        "public int a;",
+        "private int b;",
+        "protected int c;",
+        "int d;"
+      ]
+    },
+    {
+      "id": "oop-1-3",
+      "topic": "oop-1",
+      "origin": {
+        "kind": "exercise",
+        "number": 1
+      },
+      "type": "output",
+      "difficulty": "Средний",
+      "prompt": "Что выведет запуск Main?",
+      "answer": [
+        "ABCD"
+      ],
+      "hint": "Проследите создание объекта от родительского класса к дочернему.",
+      "explanation": "Перед телом каждого конструктора выполняются инициализаторы полей соответствующего класса. Сначала полностью инициализируется Base.",
+      "snippet": "class Base {\n    int a = print(\"A\");\n    Base() { print(\"B\"); }\n    static int print(String s) { System.out.print(s); return 0; }\n}\nclass Child extends Base {\n    int c = print(\"C\");\n    Child() { print(\"D\"); }\n}\nclass Main {\n    public static void main(String[] args) { new Child(); }\n}"
+    },
+    {
+      "id": "oop-1-4",
+      "topic": "oop-1",
+      "origin": {
+        "kind": "exercise",
+        "number": 1
+      },
+      "type": "java",
+      "difficulty": "Сложный",
+      "prompt": "Объявите класс Student, наследующий Person. В Person есть конструктор Person(String name). Создайте публичный конструктор Student со строковым параметром и передайте его родителю.",
+      "answer": "class Student extends Person {\n    public Student(String name) {\n        super(name);\n    }\n}",
+      "hint": "Имя конструктора совпадает с именем класса.",
+      "explanation": "Конструктор родителя инициализирует имя. Собственное поле для дублирования имени не требуется.",
+      "starter": "class Student {\n    // Добавьте наследование и конструктор\n}",
+      "wrap": "none",
+      "criteria": [
+        {
+          "title": "Наследование Person",
+          "weight": 3,
+          "nodes": [
+            "Superclass"
+          ],
+          "tokens": [
+            "Person"
+          ]
+        },
+        {
+          "title": "Публичный конструктор Student(String)",
+          "weight": 4,
+          "nodes": [
+            "ConstructorDeclaration"
+          ],
+          "tokens": [
+            "public",
+            "Student"
+          ],
+          "params": [
+            "String"
+          ]
+        },
+        {
+          "title": "Явный вызов родителя",
+          "weight": 3,
+          "nodes": [
+            "ExplicitConstructorInvocation"
+          ],
+          "tokens": [
+            "super"
+          ]
+        }
+      ],
+      "alternative": {
+        "prompt": "В классе Person есть только конструктор Person(String name). Какая строка должна стоять первой в конструкторе Student(String name), чтобы передать имя родителю?",
+        "options": [
+          "Person(name);",
+          "super(name);",
+          "this(name);",
+          "super();"
+        ],
+        "answer": 1,
+        "hint": "Нужен вызов конструктора суперкласса.",
+        "explanation": "super(name) передаёт аргумент в Person. Вызов this(name) здесь зациклит конструктор, а Person() отсутствует.",
+        "snippet": "class Student extends Person {\n    public Student(String name) {\n        // Вставьте строку\n    }\n}"
+      }
+    },
+    {
+      "id": "oop-2-exam",
+      "topic": "oop-2",
+      "origin": {
+        "kind": "topic",
+        "number": 2
+      },
+      "type": "essay",
+      "difficulty": "Средний",
+      "prompt": "Использование ключевого слова super. Ссылки на суперкласс и объекты подклассов.",
+      "answer": "Выражение super(...) вызывает конструктор непосредственного суперкласса. Через super.field обращаются к доступному скрытому полю родителя, а через super.method() вызывают родительскую реализацию переопределённого метода.\n\nСсылка типа суперкласса может указывать на объект подкласса. Например, Animal a = new Cat(). Тип ссылки определяет, какие члены разрешено вызвать при компиляции. Переопределённый метод выбирается во время выполнения по фактическому типу объекта. Для полей и статических методов действует выбор по объявленному типу ссылки.\n\nЧтобы вызвать специфический метод подкласса, можно проверить тип через instanceof и получить ссылку нужного типа.",
+      "hint": "Разберите super(...), super.method() и присваивание ссылки родительского типа.",
+      "explanation": "Если Cat меняет реализацию voice(), вызов a.voice() выберет реализацию Cat. Внутри Cat обращение super.voice() явно вызывает реализацию Animal.",
+      "criteria": [
+        {
+          "title": "Обращение к конструктору",
+          "weight": 3,
+          "groups": [
+            [
+              "super"
+            ],
+            [
+              "конструктор"
+            ]
+          ],
+          "phrases": [
+            "вызов конструктора суперкласса",
+            "вызывает конструктор непосредственного суперкласса"
+          ]
+        },
+        {
+          "title": "Обращение к реализации родителя",
+          "weight": 3,
+          "groups": [
+            [
+              "super"
+            ],
+            [
+              "родител",
+              "суперкласс"
+            ],
+            [
+              "метод",
+              "пол"
+            ]
+          ],
+          "phrases": [
+            "вызывают родительскую реализацию",
+            "вызвать метод родителя"
+          ]
+        },
+        {
+          "title": "Тип ссылки и фактический тип объекта",
+          "weight": 4,
+          "groups": [
+            [
+              "тип"
+            ],
+            [
+              "ссыл"
+            ],
+            [
+              "фактич",
+              "объект",
+              "выполн"
+            ]
+          ],
+          "phrases": [
+            "по фактическому типу объекта"
+          ]
+        }
+      ],
+      "mistakes": [
+        "super вызывает конструктор подкласса",
+        "тип объекта меняется при присваивании"
+      ]
+    },
+    {
+      "id": "oop-2-1",
+      "topic": "oop-2",
+      "origin": {
+        "kind": "exercise",
+        "number": 2
+      },
+      "type": "boolean",
+      "difficulty": "Базовый",
+      "prompt": "Ссылке типа Animal можно присвоить объект Cat без явного приведения, если Cat extends Animal.",
+      "answer": true,
+      "hint": "Подумайте о преобразовании от конкретного типа к общему.",
+      "explanation": "Восходящее преобразование ссылки выполняется автоматически. Объект при этом остаётся экземпляром Cat."
+    },
+    {
+      "id": "oop-2-2",
+      "topic": "oop-2",
+      "origin": {
+        "kind": "exercise",
+        "number": 2
+      },
+      "type": "gaps",
+      "difficulty": "Средний",
+      "prompt": "Дополните конструктор вызовом родительского конструктора, а метод — вызовом версии родителя.",
+      "answer": [
+        [
+          "super"
+        ],
+        [
+          "super"
+        ]
+      ],
+      "hint": "Используйте одно ключевое слово для двух разных обращений.",
+      "explanation": "В первом месте super(n) вызывает конструктор. Во втором super.name() выбирает метод базового класса.",
+      "template": "class Child extends Base {\n    Child(int n) { ___(n); }\n    String name() { return ___.name() + \"!\"; }\n}",
+      "exact": true
+    },
+    {
+      "id": "oop-2-3",
+      "topic": "oop-2",
+      "origin": {
+        "kind": "exercise",
+        "number": 2
+      },
+      "type": "output",
+      "difficulty": "Средний",
+      "prompt": "Что выведет Main при обращении через ссылку типа A?",
+      "answer": [
+        "1:2"
+      ],
+      "hint": "Поле и переопределённый метод выбираются по разным правилам.",
+      "explanation": "a.x берётся из A по типу ссылки. Вызов a.get() выполняет метод B, и он читает поле B.x.",
+      "snippet": "class A {\n    int x = 1;\n    int get() { return x; }\n}\nclass B extends A {\n    int x = 2;\n    @Override int get() { return x; }\n}\nclass Main {\n    public static void main(String[] args) {\n        A a = new B();\n        System.out.print(a.x + \":\" + a.get());\n    }\n}"
+    },
+    {
+      "id": "oop-2-4",
+      "topic": "oop-2",
+      "origin": {
+        "kind": "exercise",
+        "number": 2
+      },
+      "type": "java",
+      "difficulty": "Сложный",
+      "prompt": "Внутри подкласса переопределите public String label() с аннотацией Override. Верните результат родительского label() с добавленным в конце знаком !.",
+      "answer": "@Override\npublic String label() {\n    return super.label() + \"!\";\n}",
+      "hint": "Вызов label() без указания родителя приведёт к рекурсии.",
+      "explanation": "super.label() получает основу строки, затем к ней добавляется восклицательный знак.",
+      "starter": "@Override\npublic String label() {\n    \n}",
+      "wrap": "class",
+      "criteria": [
+        {
+          "title": "Сигнатура и аннотация",
+          "weight": 4,
+          "nodes": [
+            "MethodDeclaration"
+          ],
+          "tokens": [
+            "Override",
+            "public",
+            "String",
+            "label"
+          ],
+          "params": []
+        },
+        {
+          "title": "Вызов родительского метода",
+          "weight": 4,
+          "nodes": [
+            "MethodInvocation"
+          ],
+          "tokens": [
+            "super",
+            "label"
+          ]
+        },
+        {
+          "title": "Возврат строки со знаком !",
+          "weight": 2,
+          "nodes": [
+            "ReturnStatement"
+          ],
+          "tokens": [
+            "\"!\""
+          ]
+        }
+      ],
+      "alternative": {
+        "prompt": "Вместо добавления восклицательного знака метод вызывает сам себя. Как исправить строку возврата?",
+        "options": [
+          "return label() + \"!\";",
+          "return this.label() + \"!\";",
+          "return super.label() + \"!\";",
+          "return super + \"!\";"
+        ],
+        "answer": 2,
+        "hint": "Нужно явно выбрать реализацию базового класса.",
+        "explanation": "Вызовы label() и this.label() снова попадают в тот же метод. super.label() вызывает родительскую реализацию.",
+        "snippet": "@Override\npublic String label() {\n    return this.label() + \"!\";\n}"
+      }
+    },
+    {
+      "id": "oop-3-exam",
+      "topic": "oop-3",
+      "origin": {
+        "kind": "topic",
+        "number": 3
+      },
+      "type": "essay",
+      "difficulty": "Средний",
+      "prompt": "Переопределение методов. Использование абстрактных классов. Использование ключевого слова final.",
+      "answer": "Переопределение заменяет реализацию унаследованного метода экземпляра. Подкласс сохраняет сигнатуру и совместимый возвращаемый тип, не сужает доступ и не расширяет список проверяемых исключений. Аннотация @Override позволяет компилятору проверить намерение разработчика.\n\nАбстрактный класс объявляют с abstract. Создать его экземпляр напрямую нельзя. Он может содержать поля, конструкторы, обычные методы и абстрактные методы без тела. Конкретный подкласс должен реализовать оставшиеся абстрактные методы.\n\nКласс final нельзя наследовать, метод final нельзя переопределять. Переменной final можно присвоить значение только один раз. Для ссылки это ограничение сохраняет саму ссылку, но допускает изменение содержимого изменяемого объекта.",
+      "hint": "Для final отдельно объясните применение к классу, методу и ссылке.",
+      "explanation": "Переопределение меняет поведение на той же сигнатуре. Перегрузка создаёт другую сигнатуру за счёт списка параметров.",
+      "criteria": [
+        {
+          "title": "Сигнатура и переопределение",
+          "weight": 3,
+          "groups": [
+            [
+              "переопред",
+              "override"
+            ],
+            [
+              "сигнатур",
+              "параметр",
+              "тип"
+            ]
+          ],
+          "phrases": [
+            "Переопределение заменяет реализацию",
+            "сохраняет сигнатуру",
+            "та же сигнатура"
+          ]
+        },
+        {
+          "title": "Роль абстрактного класса",
+          "weight": 3,
+          "groups": [
+            [
+              "abstract",
+              "абстракт"
+            ],
+            [
+              "класс"
+            ],
+            [
+              "метод",
+              "экземпляр"
+            ]
+          ],
+          "phrases": [
+            "абстрактный класс объявляют",
+            "абстрактные методы без тела",
+            "невозможно создать экземпляр абстрактного класса"
+          ]
+        },
+        {
+          "title": "Ограничения final",
+          "weight": 4,
+          "groups": [
+            [
+              "final"
+            ],
+            [
+              "класс",
+              "метод"
+            ],
+            [
+              "перемен",
+              "ссыл",
+              "присво"
+            ]
+          ],
+          "phrases": [
+            "класс final нельзя наследовать",
+            "final запрещает наследование",
+            "final нельзя переопределять"
+          ]
+        }
+      ],
+      "mistakes": [
+        "final метод можно переопределить",
+        "можно создать экземпляр абстрактного класса напрямую"
+      ]
+    },
+    {
+      "id": "oop-3-1",
+      "topic": "oop-3",
+      "origin": {
+        "kind": "exercise",
+        "number": 3
+      },
+      "type": "multiple",
+      "difficulty": "Средний",
+      "prompt": "Какие утверждения о final в Java верны?",
+      "answer": [
+        0,
+        1,
+        3
+      ],
+      "hint": "Различайте саму ссылку и объект по ней.",
+      "explanation": "Модификатор ограничивает наследование класса, переопределение метода или повторное присваивание. Он не делает объект неизменяемым.",
+      "options": [
+        "Класс final нельзя расширить.",
+        "Метод final нельзя переопределить.",
+        "Массив по ссылке final нельзя менять по индексам.",
+        "Инициализированную переменную final нельзя переназначить."
+      ]
+    },
+    {
+      "id": "oop-3-2",
+      "topic": "oop-3",
+      "origin": {
+        "kind": "exercise",
+        "number": 3
+      },
+      "type": "single",
+      "difficulty": "Базовый",
+      "prompt": "В классе Shape объявлен public abstract double area(). Какой метод корректно его реализует в конкретном подклассе?",
+      "answer": 2,
+      "hint": "Проверьте видимость, тип результата и параметры.",
+      "explanation": "Реализация сохраняет public, возвращает double и не требует аргументов. Добавление параметра образует перегрузку.",
+      "options": [
+        "protected double area() { return 1; }",
+        "public int area() { return 1; }",
+        "public double area() { return 1; }",
+        "public double area(int n) { return n; }"
+      ]
+    },
+    {
+      "id": "oop-3-3",
+      "topic": "oop-3",
+      "origin": {
+        "kind": "exercise",
+        "number": 3
+      },
+      "type": "output",
+      "difficulty": "Средний",
+      "prompt": "Что напечатает Main после вызова метода через переменную final?",
+      "answer": [
+        "Круг"
+      ],
+      "hint": "Запрет переназначать ссылку не изменяет динамическую диспетчеризацию.",
+      "explanation": "Фактический объект имеет тип Circle. Реализация name() выбирается по типу объекта.",
+      "snippet": "abstract class Shape { abstract String name(); }\nfinal class Circle extends Shape {\n    @Override String name() { return \"Круг\"; }\n}\nclass Main {\n    public static void main(String[] args) {\n        final Shape s = new Circle();\n        System.out.print(s.name());\n    }\n}"
+    },
+    {
+      "id": "oop-3-4",
+      "topic": "oop-3",
+      "origin": {
+        "kind": "exercise",
+        "number": 3
+      },
+      "type": "java",
+      "difficulty": "Сложный",
+      "prompt": "Объявите абстрактный класс Animal с открытым абстрактным методом String voice() без аргументов. Добавьте final-класс Dog, который наследует Animal, переопределяет voice() с @Override и возвращает \"Гав\".",
+      "answer": "abstract class Animal {\n    public abstract String voice();\n}\nfinal class Dog extends Animal {\n    @Override public String voice() { return \"Гав\"; }\n}",
+      "hint": "В абстрактном классе метод без тела заканчивается точкой с запятой.",
+      "explanation": "Конкретный Dog реализует контракт Animal. Модификатор final запрещает создание подклассов Dog.",
+      "starter": "",
+      "wrap": "none",
+      "criteria": [
+        {
+          "title": "Абстрактный Animal",
+          "weight": 2,
+          "nodes": [
+            "ClassDeclaration"
+          ],
+          "tokens": [
+            "abstract",
+            "Animal"
+          ]
+        },
+        {
+          "title": "Абстрактный метод voice",
+          "weight": 2,
+          "nodes": [
+            "MethodDeclaration"
+          ],
+          "tokens": [
+            "public",
+            "abstract",
+            "String",
+            "voice"
+          ],
+          "params": []
+        },
+        {
+          "title": "Конечный класс Dog",
+          "weight": 2,
+          "nodes": [
+            "ClassDeclaration"
+          ],
+          "tokens": [
+            "final",
+            "Dog"
+          ]
+        },
+        {
+          "title": "Наследование Animal",
+          "weight": 1,
+          "nodes": [
+            "Superclass"
+          ],
+          "tokens": [
+            "Animal"
+          ]
+        },
+        {
+          "title": "Переопределение с результатом",
+          "weight": 3,
+          "nodes": [
+            "MethodDeclaration"
+          ],
+          "tokens": [
+            "Override",
+            "public",
+            "String",
+            "voice",
+            "return",
+            "\"Гав\""
+          ],
+          "params": []
+        }
+      ],
+      "alternative": {
+        "prompt": "В какой строке ошибка компиляции?",
+        "options": [
+          "В строке 1. У абстрактного класса не может быть методов без тела.",
+          "В строке 4. Конечный класс не может наследовать другой класс.",
+          "В строке 5. Аннотация Override запрещена для абстрактного метода.",
+          "В строке 5. В переопределённом методе сужена видимость."
+        ],
+        "answer": 3,
+        "hint": "Сравните модификаторы доступа у двух методов voice().",
+        "explanation": "Метод родителя объявлен public, поэтому в Dog реализация также должна быть public. Модификатор final запрещает наследоваться от Dog.",
+        "snippet": "1  abstract class Animal {\n2      public abstract String voice();\n3  }\n4  final class Dog extends Animal {\n5      @Override protected String voice() { return \"Гав\"; }\n6  }"
+      }
+    },
+    {
+      "id": "oop-4-exam",
+      "topic": "oop-4",
+      "origin": {
+        "kind": "topic",
+        "number": 4
+      },
+      "type": "essay",
+      "difficulty": "Средний",
+      "prompt": "Пакеты.",
+      "answer": "Пакет Java группирует типы и создаёт пространство имён. Имя пакета вместе с именем класса образует полное имя, например java.util.List.\n\nОбъявление package university.model; ставят перед импортами и объявлениями типов в обычном файле исходного кода. Иерархию имён обычно повторяют каталогами university/model. import позволяет использовать краткое имя типа. Типы java.lang и своего пакета доступны по кратким именам без явного импорта.\n\nЧлен без модификатора доступа виден в своём пакете. Подпакет является отдельным пакетом. Импорт java.util.* не импортирует типы из java.util.concurrent.",
+      "hint": "Раскройте назначение, синтаксис package и import, а также границы доступа.",
+      "explanation": "Два класса с одинаковым простым именем можно различать по полным именам. Например, java.util.Date и java.sql.Date.",
+      "criteria": [
+        {
+          "title": "Группировка и имена",
+          "weight": 3,
+          "groups": [
+            [
+              "пакет",
+              "группир"
+            ],
+            [
+              "пространств",
+              "имен",
+              "имя",
+              "тип"
+            ]
+          ],
+          "phrases": [
+            "пространство имен"
+          ]
+        },
+        {
+          "title": "Объявление и импорт",
+          "weight": 4,
+          "groups": [
+            [
+              "package"
+            ],
+            [
+              "import",
+              "импорт"
+            ]
+          ],
+          "phrases": [
+            "объявление package",
+            "import позволяет использовать краткое имя"
+          ]
+        },
+        {
+          "title": "Пакетный доступ",
+          "weight": 3,
+          "groups": [
+            [
+              "доступ",
+              "виден",
+              "видим",
+              "модификатор"
+            ],
+            [
+              "пакет"
+            ]
+          ],
+          "phrases": [
+            "доступ ограничен пакетом",
+            "виден в своём пакете",
+            "пакетный доступ"
+          ]
+        }
+      ],
+      "mistakes": [
+        "подпакеты импортируются автоматически"
+      ]
+    },
+    {
+      "id": "oop-4-1",
+      "topic": "oop-4",
+      "origin": {
+        "kind": "exercise",
+        "number": 4
+      },
+      "type": "order",
+      "difficulty": "Средний",
+      "prompt": "Расположите элементы обычного файла Java по порядку, начиная с объявления пакета.",
+      "answer": [
+        "package study;",
+        "import java.util.List;",
+        "public class Notes {",
+        "    List<String> lines;",
+        "}"
+      ],
+      "hint": "Сначала определяют пространство имён, затем подключают имена типов.",
+      "explanation": "Объявление пакета предшествует импортам. Поле находится внутри тела класса."
+    },
+    {
+      "id": "oop-4-2",
+      "topic": "oop-4",
+      "origin": {
+        "kind": "exercise",
+        "number": 4
+      },
+      "type": "short",
+      "difficulty": "Базовый",
+      "prompt": "Как называется пакет, из которого Java автоматически делает доступным класс String по простому имени?",
+      "answer": [
+        "java.lang"
+      ],
+      "hint": "В нём же определены Object и System.",
+      "explanation": "Типы из java.lang автоматически доступны по простым именам в обычной единице компиляции."
+    },
+    {
+      "id": "oop-4-3",
+      "topic": "oop-4",
+      "origin": {
+        "kind": "exercise",
+        "number": 4
+      },
+      "type": "boolean",
+      "difficulty": "Базовый",
+      "prompt": "После import java.util.*; тип AtomicInteger из java.util.concurrent.atomic можно использовать по простому имени без других импортов в произвольном стороннем пакете.",
+      "answer": false,
+      "hint": "Распространяется ли импорт на вложенные пакеты?",
+      "explanation": "Импорт со звёздочкой охватывает типы указанного пакета. Для AtomicInteger нужен его пакет или полное имя."
+    },
+    {
+      "id": "oop-4-4",
+      "topic": "oop-4",
+      "origin": {
+        "kind": "exercise",
+        "number": 4
+      },
+      "type": "java",
+      "difficulty": "Сложный",
+      "prompt": "Напишите файл Catalog.java. Объявите пакет study.model, импортируйте java.util.List и создайте открытый класс Catalog с закрытым полем List<String> names.",
+      "answer": "package study.model;\n\nimport java.util.List;\n\npublic class Catalog {\n    private List<String> names;\n}",
+      "hint": "Объявление пакета ставится перед импортом.",
+      "explanation": "Импорт позволяет записать имя типа List кратко. Закрытое поле принадлежит экземпляру Catalog.",
+      "starter": "",
+      "wrap": "none",
+      "criteria": [
+        {
+          "title": "Пакет study.model",
+          "weight": 2,
+          "nodes": [
+            "PackageDeclaration"
+          ],
+          "tokens": [
+            "study",
+            "model"
+          ]
+        },
+        {
+          "title": "Импорт java.util.List",
+          "weight": 2,
+          "nodes": [
+            "ImportDeclaration"
+          ],
+          "tokens": [
+            "java",
+            "util",
+            "List"
+          ]
+        },
+        {
+          "title": "Открытый класс Catalog",
+          "weight": 2,
+          "nodes": [
+            "ClassDeclaration"
+          ],
+          "tokens": [
+            "public",
+            "Catalog"
+          ]
+        },
+        {
+          "title": "Закрытое поле names",
+          "weight": 4,
+          "nodes": [
+            "FieldDeclaration"
+          ],
+          "tokens": [
+            "private",
+            "List",
+            "String",
+            "names"
+          ]
+        }
+      ],
+      "alternative": {
+        "prompt": "Почему файл Catalog.java не компилируется?",
+        "options": [
+          "Объявление пакета должно предшествовать импорту.",
+          "Поле names обязательно должно быть public.",
+          "Перед String нужно поставить java.lang.",
+          "Интерфейс List нельзя использовать для типа поля."
+        ],
+        "answer": 0,
+        "hint": "Проверьте порядок первых двух строк.",
+        "explanation": "Сначала указывают package study.model, затем import java.util.List и только потом объявляют класс.",
+        "snippet": "import java.util.List;\npackage study.model;\npublic class Catalog {\n    private List<String> names;\n}"
+      }
+    },
+    {
+      "id": "oop-5-exam",
+      "topic": "oop-5",
+      "origin": {
+        "kind": "topic",
+        "number": 5
+      },
+      "type": "essay",
+      "difficulty": "Средний",
+      "prompt": "Конструкторы класса String",
+      "answer": "String — неизменяемая последовательность символов. new String() создаёт пустую строку. new String(String s) создаёт новый объект с тем же содержимым. Для обычной записи строки удобен литерал \"Java\".\n\nКонструктор String(char[] value) копирует символы массива. В перегрузке String(char[] value, int offset, int count) задаются начальный индекс и количество символов. Конструктор String(byte[] bytes, Charset charset) декодирует байты в заданной кодировке. Также существуют конструкторы из StringBuffer и StringBuilder.\n\nНапример, new String(new char[]{'A', 'B', 'C'}, 1, 2) создаёт \"BC\". Последующее изменение массива на строку не влияет.",
+      "hint": "Разберите пустую строку, строку-копию, массив символов и массив байтов.",
+      "explanation": "Третий параметр конструктора из участка массива обозначает количество символов. У substring второй индекс обозначает исключённую правую границу.",
+      "criteria": [
+        {
+          "title": "Пустая строка и копия",
+          "weight": 3,
+          "groups": [
+            [
+              "string"
+            ],
+            [
+              "пуст",
+              "копи",
+              "содержим"
+            ]
+          ],
+          "phrases": [
+            "создаёт пустую строку"
+          ]
+        },
+        {
+          "title": "Массив символов и диапазон",
+          "weight": 4,
+          "groups": [
+            [
+              "char",
+              "символ"
+            ],
+            [
+              "массив",
+              "индекс",
+              "offset",
+              "количеств"
+            ]
+          ],
+          "phrases": [
+            "копирует символы массива"
+          ]
+        },
+        {
+          "title": "Байты и кодировка",
+          "weight": 3,
+          "groups": [
+            [
+              "byte",
+              "байт"
+            ],
+            [
+              "кодиров",
+              "charset",
+              "декодир"
+            ]
+          ],
+          "phrases": [
+            "декодирует байты"
+          ]
+        }
+      ],
+      "mistakes": [
+        "строка меняется вместе с массивом"
+      ]
+    },
+    {
+      "id": "oop-5-1",
+      "topic": "oop-5",
+      "origin": {
+        "kind": "exercise",
+        "number": 5
+      },
+      "type": "single",
+      "difficulty": "Базовый",
+      "prompt": "Как создать строку \"ava\" из char[] a = {'J', 'a', 'v', 'a'}?",
+      "answer": 1,
+      "hint": "Требуются начальный индекс и длина фрагмента.",
+      "explanation": "Начав с индекса 1, нужно взять три символа. Граница 1 + 3 равна длине массива.",
+      "options": [
+        "new String(a, 0, 3)",
+        "new String(a, 1, 3)",
+        "new String(a, 1, 4)",
+        "new String(a, 2, 2)"
+      ]
+    },
+    {
+      "id": "oop-5-2",
+      "topic": "oop-5",
+      "origin": {
+        "kind": "exercise",
+        "number": 5
+      },
+      "type": "gaps",
+      "difficulty": "Средний",
+      "prompt": "Создайте строку из массива байтов data с явной кодировкой UTF-8. Класс StandardCharsets уже импортирован.",
+      "answer": [
+        [
+          "String"
+        ],
+        [
+          "UTF_8"
+        ]
+      ],
+      "hint": "Используйте константу класса StandardCharsets.",
+      "explanation": "Декодирование данных с явной кодировкой делает результат независимым от системной кодировки.",
+      "template": "String s = new ___(data, StandardCharsets.___);",
+      "exact": true
+    },
+    {
+      "id": "oop-5-3",
+      "topic": "oop-5",
+      "origin": {
+        "kind": "exercise",
+        "number": 5
+      },
+      "type": "output",
+      "difficulty": "Средний",
+      "prompt": "Что выведет фрагмент после изменения массива символов?",
+      "answer": [
+        "кот"
+      ],
+      "hint": "Сохраняет ли новая строка изменяемую связь с массивом?",
+      "explanation": "При построении строки исходные символы копируются. Перезапись элемента массива не изменяет ранее созданную строку.",
+      "snippet": "char[] a = {'к', 'о', 'т'};\nString text = new String(a);\na[0] = 'р';\nSystem.out.print(text);"
+    },
+    {
+      "id": "oop-5-4",
+      "topic": "oop-5",
+      "origin": {
+        "kind": "exercise",
+        "number": 5
+      },
+      "type": "java",
+      "difficulty": "Сложный",
+      "prompt": "Напишите статический метод String middle(char[] a), который возвращает строку из всех элементов массива, кроме первого и последнего. Длина массива не меньше двух. Используйте конструктор String.",
+      "answer": "static String middle(char[] a) {\n    return new String(a, 1, a.length - 2);\n}",
+      "hint": "Начните со второго элемента и уменьшите длину на два.",
+      "explanation": "При длине массива 2 количество копируемых символов равно нулю, и результатом будет пустая строка.",
+      "starter": "static String middle(char[] a) {\n    \n}",
+      "wrap": "class",
+      "criteria": [
+        {
+          "title": "Статический метод с параметром char[]",
+          "weight": 4,
+          "nodes": [
+            "MethodDeclaration"
+          ],
+          "tokens": [
+            "static",
+            "String",
+            "middle"
+          ],
+          "params": [
+            "char[]"
+          ]
+        },
+        {
+          "title": "Создание String",
+          "weight": 3,
+          "nodes": [
+            "ObjectCreationExpression"
+          ],
+          "tokens": [
+            "String"
+          ]
+        },
+        {
+          "title": "Возврат значения",
+          "weight": 3,
+          "nodes": [
+            "ReturnStatement"
+          ],
+          "tokens": [
+            "return"
+          ]
+        }
+      ],
+      "alternative": {
+        "prompt": "Какое выражение создаёт строку из всех элементов массива char[] a, кроме первого и последнего, при длине от двух символов?",
+        "options": [
+          "new String(a, 0, a.length - 2)",
+          "new String(a, 1, a.length - 2)",
+          "new String(a, 1, a.length - 1)",
+          "new String(a, 2, a.length)"
+        ],
+        "answer": 1,
+        "hint": "Третий аргумент — количество копируемых символов.",
+        "explanation": "Начальная позиция равна 1. Из длины массива нужно вычесть два исключённых символа."
+      }
+    },
+    {
+      "id": "oop-6-exam",
+      "topic": "oop-6",
+      "origin": {
+        "kind": "topic",
+        "number": 6
+      },
+      "type": "essay",
+      "difficulty": "Средний",
+      "prompt": "Методы обработки строк: извлечение символов, сравнение строк",
+      "answer": "length() возвращает число кодовых единиц UTF-16. Метод charAt(i) извлекает одну единицу char по индексу от 0 до length() − 1. Для кодовой точки применяют codePointAt(i). Метод getChars(begin, end, dst, pos) копирует диапазон в массив, а toCharArray() создаёт новый массив символов. В substring(begin, end) правая граница исключается.\n\nequals сравнивает содержимое строк. Оператор == проверяет, совпадают ли ссылки. equalsIgnoreCase сравнивает строки без учёта регистра. compareTo выполняет лексикографическое сравнение и возвращает отрицательное число, ноль или положительное число. Для сравнения без регистра есть compareToIgnoreCase.",
+      "hint": "Назовите методы для одного символа, диапазона и трёх видов сравнения.",
+      "explanation": "Выражение new String(\"a\").equals(\"a\") истинно, а new String(\"a\") == \"a\" ложно. Два разных объекта могут хранить одинаковый текст.",
+      "criteria": [
+        {
+          "title": "Извлечение по индексу",
+          "weight": 3,
+          "groups": [
+            [
+              "charat"
+            ],
+            [
+              "индекс",
+              "символ",
+              "char"
+            ]
+          ],
+          "phrases": [
+            "извлекает одну единицу char"
+          ]
+        },
+        {
+          "title": "Сравнение содержимого",
+          "weight": 4,
+          "groups": [
+            [
+              "equals"
+            ],
+            [
+              "содержим",
+              "значен",
+              "текст",
+              "ссыл"
+            ]
+          ],
+          "phrases": [
+            "equals сравнивает содержимое"
+          ]
+        },
+        {
+          "title": "Порядок сравнения",
+          "weight": 3,
+          "groups": [
+            [
+              "compareto"
+            ],
+            [
+              "лексикограф",
+              "нул",
+              "знак",
+              "отрицательн"
+            ]
+          ],
+          "phrases": [
+            "лексикографическое сравнение"
+          ]
+        }
+      ],
+      "mistakes": [
+        "equals сравнивает ссылки",
+        "charat возвращает строку"
+      ]
+    },
+    {
+      "id": "oop-6-1",
+      "topic": "oop-6",
+      "origin": {
+        "kind": "exercise",
+        "number": 6
+      },
+      "type": "match",
+      "difficulty": "Средний",
+      "prompt": "Сопоставьте выражения с результатами для String s = \"Java\".",
+      "answer": [
+        [
+          "s.charAt(2)",
+          "'v'"
+        ],
+        [
+          "s.substring(1, 3)",
+          "\"av\""
+        ],
+        [
+          "s.equals(\"java\")",
+          "false"
+        ],
+        [
+          "s.equalsIgnoreCase(\"java\")",
+          "true"
+        ]
+      ],
+      "hint": "Обратите внимание на индекс 0 и регистр первой буквы.",
+      "explanation": "charAt возвращает char, substring создаёт строку из индексов 1 и 2. Только второй из методов сравнения игнорирует регистр."
+    },
+    {
+      "id": "oop-6-2",
+      "topic": "oop-6",
+      "origin": {
+        "kind": "exercise",
+        "number": 6
+      },
+      "type": "multiple",
+      "difficulty": "Средний",
+      "prompt": "Какие выражения возвращают true после инициализации строк a и b?",
+      "answer": [
+        1,
+        2,
+        3
+      ],
+      "hint": "Сравните идентичность объектов с равенством текста.",
+      "explanation": "Конструктор создал отдельный объект. Методы сравнения по содержимому обнаружат одинаковый текст.",
+      "options": [
+        "a == b",
+        "a.equals(b)",
+        "a.compareTo(b) == 0",
+        "a.equalsIgnoreCase(\"JAVA\")"
+      ],
+      "snippet": "String a = new String(\"Java\");\nString b = \"Java\";"
+    },
+    {
+      "id": "oop-6-3",
+      "topic": "oop-6",
+      "origin": {
+        "kind": "exercise",
+        "number": 6
+      },
+      "type": "output",
+      "difficulty": "Средний",
+      "prompt": "Укажите точный результат сравнения строк.",
+      "answer": [
+        "-2"
+      ],
+      "hint": "Сравните первые различающиеся кодовые единицы.",
+      "explanation": "Первое отличие находится на индексе 1. Код a равен 97, код c равен 99, поэтому compareTo возвращает 97 − 99.",
+      "snippet": "String a = \"cat\";\nString b = \"cct\";\nSystem.out.print(a.compareTo(b));"
+    },
+    {
+      "id": "oop-6-4",
+      "topic": "oop-6",
+      "origin": {
+        "kind": "exercise",
+        "number": 6
+      },
+      "type": "java",
+      "difficulty": "Сложный",
+      "prompt": "Реализуйте static boolean same(String a, String b). Две строки, отличные от null, нужно сравнить без учёта регистра методом equalsIgnoreCase.",
+      "answer": "static boolean same(String a, String b) {\n    return a.equalsIgnoreCase(b);\n}",
+      "hint": "Вызовите метод первой строки и передайте вторую аргументом.",
+      "explanation": "Метод equalsIgnoreCase уже возвращает логическое значение, которое можно сразу вернуть.",
+      "starter": "static boolean same(String a, String b) {\n    \n}",
+      "wrap": "class",
+      "criteria": [
+        {
+          "title": "Сигнатура same",
+          "weight": 4,
+          "nodes": [
+            "MethodDeclaration"
+          ],
+          "tokens": [
+            "static",
+            "boolean",
+            "same"
+          ],
+          "params": [
+            "String",
+            "String"
+          ]
+        },
+        {
+          "title": "Сравнение без регистра",
+          "weight": 4,
+          "nodes": [
+            "MethodInvocation"
+          ],
+          "tokens": [
+            "equalsIgnoreCase"
+          ]
+        },
+        {
+          "title": "Возврат результата",
+          "weight": 2,
+          "nodes": [
+            "ReturnStatement"
+          ],
+          "tokens": [
+            "return"
+          ]
+        }
+      ],
+      "alternative": {
+        "prompt": "Чем заменить ошибочную строку, чтобы сравнить содержимое двух строк без учёта регистра? Оба аргумента отличны от null.",
+        "options": [
+          "return a.equals(b);",
+          "return a == b;",
+          "return a.equalsIgnoreCase(b);",
+          "return a.compareTo(b) == 0;"
+        ],
+        "answer": 2,
+        "hint": "Проверьте результат для Java и JAVA.",
+        "explanation": "equalsIgnoreCase сравнивает содержимое без учёта регистра. Оператор == проверяет совпадение ссылок.",
+        "snippet": "static boolean same(String a, String b) {\n    return a == b;\n}"
+      }
+    },
+    {
+      "id": "oop-7-exam",
+      "topic": "oop-7",
+      "origin": {
+        "kind": "topic",
+        "number": 7
+      },
+      "type": "essay",
+      "difficulty": "Средний",
+      "prompt": "Методы обработки строк: поиск в строках, модификация строк",
+      "answer": "indexOf возвращает индекс первого вхождения символа или подстроки, lastIndexOf — последнего. При отсутствии совпадения оба возвращают −1. Перегрузки с дополнительным индексом задают начало поиска. Методы contains, startsWith и endsWith возвращают логический результат.\n\nОбъекты String неизменяемы. Результат вызова нужно сохранить или сразу использовать. Метод substring выделяет часть строки, concat присоединяет другую строку, replace заменяет буквальный фрагмент, replaceAll и replaceFirst используют регулярное выражение. Методы strip и trim убирают крайние пробельные символы по разным правилам. toUpperCase и toLowerCase меняют регистр в результате вызова.",
+      "hint": "Опишите два направления поиска, случай отсутствия совпадения и судьбу исходной строки.",
+      "explanation": "Если s содержит \"дом\", вызов s.replace(\"д\", \"т\") сам по себе оставит s прежней. Присваивание s = s.replace(\"д\", \"т\") сохранит \"том\".",
+      "criteria": [
+        {
+          "title": "Поиск в обоих направлениях",
+          "weight": 3,
+          "groups": [
+            [
+              "indexof"
+            ],
+            [
+              "lastindexof"
+            ]
+          ],
+          "phrases": [
+            "индекс первого вхождения"
+          ]
+        },
+        {
+          "title": "Отсутствующее вхождение",
+          "weight": 3,
+          "groups": [
+            [
+              "возвращ",
+              "результат"
+            ],
+            [
+              "отсутств",
+              "найден",
+              "совпад",
+              "нет"
+            ],
+            [
+              "1",
+              "минус"
+            ]
+          ],
+          "phrases": [
+            "при отсутствии совпадения оба возвращают 1"
+          ]
+        },
+        {
+          "title": "Неизменяемость и преобразования",
+          "weight": 4,
+          "groups": [
+            [
+              "неизмен",
+              "сохран",
+              "исходн"
+            ],
+            [
+              "replace",
+              "substring",
+              "concat",
+              "замен"
+            ]
+          ],
+          "phrases": [
+            "объекты string неизменяемы",
+            "строки неизменяемы",
+            "replace возвращает новую строку"
+          ]
+        }
+      ],
+      "mistakes": [
+        "indexof возвращает 0 при отсутствии",
+        "строки изменяемы"
+      ]
+    },
+    {
+      "id": "oop-7-1",
+      "topic": "oop-7",
+      "origin": {
+        "kind": "exercise",
+        "number": 7
+      },
+      "type": "short",
+      "difficulty": "Базовый",
+      "prompt": "Какое целое число возвращает \"Java\".indexOf(\"x\")?",
+      "answer": [
+        "-1",
+        "−1"
+      ],
+      "hint": "Ноль уже занят индексом первого символа.",
+      "explanation": "При отсутствии искомого фрагмента indexOf возвращает −1."
+    },
+    {
+      "id": "oop-7-2",
+      "topic": "oop-7",
+      "origin": {
+        "kind": "exercise",
+        "number": 7
+      },
+      "type": "gaps",
+      "difficulty": "Средний",
+      "prompt": "Заполните вызовы методов. Найдите последнюю точку в имени файла и извлеките часть строки после неё. В строке есть точка.",
+      "answer": [
+        [
+          "lastIndexOf"
+        ],
+        [
+          "substring"
+        ]
+      ],
+      "hint": "Для расширения важна последняя точка.",
+      "explanation": "Для \"lab.v1.java\" lastIndexOf указывает на вторую точку. Индекс плюс один соответствует началу расширения.",
+      "template": "int dot = file.___(\".\");\nString ext = file.___(dot + 1);",
+      "exact": true
+    },
+    {
+      "id": "oop-7-3",
+      "topic": "oop-7",
+      "origin": {
+        "kind": "exercise",
+        "number": 7
+      },
+      "type": "output",
+      "difficulty": "Средний",
+      "prompt": "Укажите вывод двух вызовов поиска и замены.",
+      "answer": [
+        "1:3:bAnAnA"
+      ],
+      "hint": "Нумерация с нуля, а вхождения подстроки могут перекрываться.",
+      "explanation": "Подстрока ana начинается на индексах 1 и 3. Метод replace заменяет каждую букву a на A в возвращаемой строке.",
+      "snippet": "String s = \"banana\";\nSystem.out.print(s.indexOf(\"ana\") + \":\" + s.lastIndexOf(\"ana\")\n    + \":\" + s.replace('a', 'A'));"
+    },
+    {
+      "id": "oop-7-4",
+      "topic": "oop-7",
+      "origin": {
+        "kind": "exercise",
+        "number": 7
+      },
+      "type": "java",
+      "difficulty": "Сложный",
+      "prompt": "Напишите static String after(String s), который возвращает часть строки после первого символа двоеточия. Если его нет, верните всю строку. Используйте indexOf и substring. Аргумент не равен null.",
+      "answer": "static String after(String s) {\n    int pos = s.indexOf(':');\n    return s.substring(pos + 1);\n}",
+      "hint": "Что получится, если к индексу отсутствующего разделителя прибавить один?",
+      "explanation": "При отсутствии разделителя indexOf даёт −1, и substring(0) возвращает всю строку. Если разделитель последний, возвращается пустая строка.",
+      "starter": "static String after(String s) {\n    \n}",
+      "wrap": "class",
+      "criteria": [
+        {
+          "title": "Статический метод after",
+          "weight": 3,
+          "nodes": [
+            "MethodDeclaration"
+          ],
+          "tokens": [
+            "static",
+            "String",
+            "after"
+          ],
+          "params": [
+            "String"
+          ]
+        },
+        {
+          "title": "Поиск позиции",
+          "weight": 3,
+          "nodes": [
+            "MethodInvocation"
+          ],
+          "tokens": [
+            "indexOf"
+          ]
+        },
+        {
+          "title": "Извлечение подстроки",
+          "weight": 3,
+          "nodes": [
+            "MethodInvocation"
+          ],
+          "tokens": [
+            "substring"
+          ]
+        },
+        {
+          "title": "Возврат результата",
+          "weight": 1,
+          "nodes": [
+            "ReturnStatement"
+          ],
+          "tokens": [
+            "return"
+          ]
+        }
+      ],
+      "alternative": {
+        "prompt": "Нужна часть строки после первого двоеточия. Если разделителя нет, нужно вернуть всю строку. Какая строка возврата подходит?",
+        "options": [
+          "return s.substring(pos + 1);",
+          "return s.substring(pos);",
+          "return s.substring(0, pos);",
+          "return s.substring(pos - 1);"
+        ],
+        "answer": 0,
+        "hint": "Рассмотрите pos, равную −1.",
+        "explanation": "Индекс сразу после разделителя равен pos + 1. При отсутствии разделителя получается начало строки.",
+        "snippet": "static String after(String s) {\n    int pos = s.indexOf(':');\n    // Вставьте строку возврата\n}"
+      }
+    },
+    {
+      "id": "oop-8-exam",
+      "topic": "oop-8",
+      "origin": {
+        "kind": "topic",
+        "number": 8
+      },
+      "type": "essay",
+      "difficulty": "Средний",
+      "prompt": "Конструкторы класса StringBuffer и методы обработки динамических строк.",
+      "answer": "StringBuffer представляет изменяемую последовательность символов. Конструктор без параметров создаёт пустой буфер ёмкостью 16. StringBuffer(int capacity) задаёт начальную ёмкость. Конструкторы с String и CharSequence копируют исходный текст, а начальная ёмкость равна его длине плюс 16.\n\nlength() показывает длину текста, capacity() — текущую ёмкость. ensureCapacity резервирует место, setLength меняет длину. append добавляет в конец, insert вставляет по индексу, delete удаляет диапазон, replace заменяет диапазон, setCharAt меняет одну позицию, reverse разворачивает последовательность. В диапазонах конечный индекс исключён.\n\nМетод toString() создаёт строковое представление. Основные операции StringBuffer синхронизированы. Несколько последовательных вызовов не образуют одну атомарную операцию автоматически.",
+      "hint": "Сравните ёмкость с длиной и приведите примеры изменений одного объекта.",
+      "explanation": "Буфер new StringBuffer(\"кот\") содержит три символа и имеет ёмкость 19. После append(\"ик\") он содержит \"котик\" длиной 5.",
+      "criteria": [
+        {
+          "title": "Конструкторы и ёмкость",
+          "weight": 3,
+          "groups": [
+            [
+              "конструктор",
+              "stringbuffer"
+            ],
+            [
+              "емкост",
+              "capacity"
+            ],
+            [
+              "16"
+            ]
+          ],
+          "phrases": [
+            "буфер ёмкостью 16",
+            "начальная ёмкость равна 16"
+          ]
+        },
+        {
+          "title": "Изменение буфера",
+          "weight": 4,
+          "groups": [
+            [
+              "append",
+              "добав"
+            ],
+            [
+              "insert",
+              "встав"
+            ],
+            [
+              "delete",
+              "удал",
+              "замен",
+              "replace"
+            ]
+          ],
+          "phrases": [
+            "insert вставляет по индексу"
+          ]
+        },
+        {
+          "title": "Преобразование и синхронизация",
+          "weight": 3,
+          "groups": [
+            [
+              "tostring"
+            ],
+            [
+              "синхрон",
+              "поток"
+            ]
+          ],
+          "phrases": [
+            "операции stringbuffer синхронизированы",
+            "методы stringbuffer синхронизированы"
+          ]
+        }
+      ],
+      "mistakes": [
+        "stringbuffer неизменяем",
+        "ёмкость всегда равна длине"
+      ]
+    },
+    {
+      "id": "oop-8-1",
+      "topic": "oop-8",
+      "origin": {
+        "kind": "exercise",
+        "number": 8
+      },
+      "type": "single",
+      "difficulty": "Базовый",
+      "prompt": "Каковы length() и capacity() сразу после new StringBuffer(\"Java\")?",
+      "answer": 2,
+      "hint": "В исходной строке четыре символа, дополнительно резервируется место.",
+      "explanation": "Начальная длина равна 4, начальная ёмкость для конструктора со строкой равна 4 + 16 = 20.",
+      "options": [
+        "0 и 16",
+        "4 и 16",
+        "4 и 20",
+        "20 и 20"
+      ]
+    },
+    {
+      "id": "oop-8-2",
+      "topic": "oop-8",
+      "origin": {
+        "kind": "exercise",
+        "number": 8
+      },
+      "type": "match",
+      "difficulty": "Средний",
+      "prompt": "Сопоставьте методы StringBuffer с их действием.",
+      "answer": [
+        [
+          "append",
+          "Добавить фрагмент в конец"
+        ],
+        [
+          "insert",
+          "Вставить с заданной позиции"
+        ],
+        [
+          "reverse",
+          "Развернуть последовательность"
+        ],
+        [
+          "setCharAt",
+          "Заменить один символ по индексу"
+        ]
+      ],
+      "hint": "Различайте добавление в конец и вставку в середину.",
+      "explanation": "Методы меняют состояние буфера. Вызов setCharAt заменяет существующий символ и сохраняет длину."
+    },
+    {
+      "id": "oop-8-3",
+      "topic": "oop-8",
+      "origin": {
+        "kind": "exercise",
+        "number": 8
+      },
+      "type": "output",
+      "difficulty": "Средний",
+      "prompt": "Что окажется в буфере после цепочки операций?",
+      "answer": [
+        "dXba"
+      ],
+      "hint": "Отслеживайте содержимое после каждого изменения индексов.",
+      "explanation": "После вставки получаем abXcd. Удаление диапазона [3, 4) убирает c, остаётся abXd. Разворот даёт dXba.",
+      "snippet": "StringBuffer b = new StringBuffer(\"abcd\");\nb.insert(2, \"X\").delete(3, 4).reverse();\nSystem.out.print(b);"
+    },
+    {
+      "id": "oop-8-4",
+      "topic": "oop-8",
+      "origin": {
+        "kind": "exercise",
+        "number": 8
+      },
+      "type": "java",
+      "difficulty": "Сложный",
+      "prompt": "Напишите static String backwards(String s). Создайте StringBuffer из непустой строки s, разверните её методом reverse() и верните результат типа String.",
+      "answer": "static String backwards(String s) {\n    return new StringBuffer(s).reverse().toString();\n}",
+      "hint": "Результат reverse() остаётся буфером.",
+      "explanation": "Конструктор копирует содержимое строки в буфер, reverse меняет порядок, а toString возвращает строку.",
+      "starter": "static String backwards(String s) {\n    \n}",
+      "wrap": "class",
+      "criteria": [
+        {
+          "title": "Сигнатура backwards",
+          "weight": 2,
+          "nodes": [
+            "MethodDeclaration"
+          ],
+          "tokens": [
+            "static",
+            "String",
+            "backwards"
+          ],
+          "params": [
+            "String"
+          ]
+        },
+        {
+          "title": "Создание буфера",
+          "weight": 3,
+          "nodes": [
+            "ObjectCreationExpression"
+          ],
+          "tokens": [
+            "StringBuffer"
+          ]
+        },
+        {
+          "title": "Разворот",
+          "weight": 3,
+          "nodes": [
+            "MethodInvocation"
+          ],
+          "tokens": [
+            "reverse"
+          ]
+        },
+        {
+          "title": "Преобразование в строку",
+          "weight": 2,
+          "nodes": [
+            "MethodInvocation"
+          ],
+          "tokens": [
+            "toString"
+          ]
+        }
+      ],
+      "alternative": {
+        "prompt": "Метод должен возвращать строку с обратным порядком символов. Как устранить ошибку типов?",
+        "options": [
+          "return s.reverse();",
+          "return new StringBuffer(s).toString().reverse();",
+          "return new StringBuffer(s).toString();",
+          "return new StringBuffer(s).reverse().toString();"
+        ],
+        "answer": 3,
+        "hint": "Какой тип возвращает reverse() у буфера?",
+        "explanation": "После reverse() результат остаётся объектом StringBuffer. Для получения String вызывают toString().",
+        "snippet": "static String backwards(String s) {\n    return new StringBuffer(s).reverse();\n}"
+      }
+    }
+  ]
+}
