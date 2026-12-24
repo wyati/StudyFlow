@@ -75,8 +75,8 @@ const event = (id: string, result: Attempt['result'], day = today): Attempt => (
   date: asDate(day).getTime(),
   hint: false,
 })
-test('Оба предмета, граница года, выходной, общий бюджет и повторение', () => {
-  const plans = [plan(), plan(1)]
+test('Все предметы, граница года, выходной, общий бюджет и повторение', () => {
+  const plans = subjects.map((_, i) => plan(i))
   const { agenda, warnings } = buildAgenda(empty(), plans, week, questions, today)
   assert.deepEqual(warnings, [])
   assert.ok(agendaSchema.safeParse(agenda).success)
@@ -88,7 +88,7 @@ test('Оба предмета, граница года, выходной, общ
   assert.ok(agenda.slots.every((s) => dates.includes(s.date)))
   for (const d of dates.slice(-2)) {
     const reviews = agenda.slots.filter((s) => s.date === d)
-    assert.equal(reviews.length, 2)
+    assert.equal(reviews.length, plans.length)
     assert.ok(reviews.every((s) => s.review))
     assert.ok(reviews.reduce((sum, s) => sum + s.minutes, 0) <= week[(asDate(d).getDay() + 6) % 7])
   }
