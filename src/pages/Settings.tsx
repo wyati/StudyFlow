@@ -18,7 +18,7 @@ export function Settings() {
   return (
     <div className="page">
       <Header title="Настройки">
-        <span className="small">StudyFlow 2.3.0</span>
+        <span className="small">StudyFlow 2.4.0</span>
       </Header>
       <Backups />
       <section className="panel pad stack">

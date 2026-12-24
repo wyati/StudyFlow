@@ -223,6 +223,23 @@ export function Home() {
           )}
         </div>
       </section>
+      <div className="wrap">
+        {(['adaptive', 'intensive', 'ticket'] as const).map((strategy, i) => (
+          <button
+            key={strategy}
+            className="chip"
+            onClick={() =>
+              setup({
+                strategy,
+                subject: s?.subject || subjects[0].id,
+                mode: strategy === 'ticket' ? 'exam' : 'practice',
+              })
+            }
+          >
+            {['Адаптивная тренировка', 'Интенсив', 'Билеты'][i]}
+          </button>
+        ))}
+      </div>
       <TodayPlan />
       <Metrics values={stats(data.events, data.sessions)} review={t.due} />
       <section>

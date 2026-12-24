@@ -1,3 +1,5 @@
+import { rank } from './study'
+import { aggregate } from './progress'
 import { byId, owner } from './data/catalog'
 import { variantFor } from './variants'
 import {
@@ -81,6 +83,16 @@ export function recordAnswer(
     rating,
   }
   state.events.push(attempt)
+  if (s.strategy === 'adaptive' && !s.submitted) {
+    const remaining = s.ids.slice(s.pos + 1).filter((k) => !s.answers[k])
+    const unseen = new Set(remaining)
+    const sorted = rank(
+      s.ids.map((k) => byId[k]),
+      aggregate(state.events, at),
+    ).filter((q) => unseen.has(q.id))
+    let i = 0
+    s.ids = s.ids.map((k) => (unseen.has(k) ? sorted[i++].id : k))
+  }
 }
 export function submit(state: Store, s: Session, at = Date.now()) {
   if (s.end || s.submitted) return

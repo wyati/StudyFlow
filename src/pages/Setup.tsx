@@ -3,6 +3,8 @@ import { Check, ChevronDown, Play } from 'lucide-react'
 import { bank, byId, inTopic, subjects } from '../data/catalog'
 import { labels, limits, type Exam, type Kind } from '../data/schema'
 import { modes, shuffled, type Setup, type Mode } from '../model'
+import { workload } from '../planner'
+import { adaptive, intensive, rank, practical, strategies } from '../study'
 import { createSession } from '../session'
 import { Modal, NumberField, Switch } from '../ui'
 import { useApp } from '../context'
@@ -16,6 +18,13 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
   const { data, start, progress } = useApp()
   const [subject, select] = useState(subjects.find((s) => s.id === initial.subject)?.id || subjects[0].id),
     [mode, choose] = useState(initial.mode)
+  const [strategy, setStrategy] = useState(initial.strategy)
+  const [minutes, setMinutes] = useState(60)
+  const [theory, setTheory] = useState(2)
+  const [javaOnly, setJavaOnly] = useState(false)
+  const [tasks, setTasks] = useState(1)
+  const ticket = strategy === 'ticket',
+    sprint = strategy === 'intensive'
   const s = subjects.find((s) => s.id === subject)!
   const [topics, pick] = useState(initial.topic ? [initial.topic] : []),
     [types, filter] = useState<Kind[]>([])
@@ -35,7 +44,9 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
   const [origin, filterOrigin] = useState('')
   const hasTopics =
     base.some((q) => q.origin?.kind === 'topic') && base.some((q) => q.origin?.kind === 'exercise')
-  const materials = base.filter((q) => !hasTopics || !origin || q.origin?.kind === origin)
+  const materials = base.filter(
+    (q) => !hasTopics || !origin || (origin === 'exercise' ? practical(q) : q.origin?.kind === origin),
+  )
   const options = Array.from(new Set(materials.map((q) => q.type)))
   const valid = materials.filter(
     (q) =>
@@ -45,24 +56,55 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
   )
   const max = valid.length
   const count = n === 'all' ? max : Math.min(max, n)
-  const limit = isExam ? Math.min(exam.count, max) : count
+  const exercises = valid.filter(practical),
+    java = exercises.filter((q) => q.type === 'java'),
+    taskBank = javaOnly && java.length ? java : exercises,
+    theoryBank = valid.filter((q) => !practical(q))
+  const a = theoryBank.length ? Math.min(theory, theoryBank.length) : 0,
+    b = taskBank.length ? Math.min(tasks, taskBank.length) : 0
+  const cost = sprint ? workload({ ...data, settings: { ...data.settings, noCode } }, valid) : () => 0
+  const plan =
+    sprint && Number.isInteger(minutes) && minutes >= 5 && minutes <= 1440
+      ? intensive(rank(valid, progress), cost, minutes)
+      : undefined
+  const limit = ticket
+    ? a + b
+    : sprint
+      ? (plan?.items.length ?? 0)
+      : isExam
+        ? Math.min(exam.count, max)
+        : count
   const examConfig = { ...exam, count: limit }
-  const allowed = limit >= 1 && Number.isInteger(limit) && (!isExam || limits.safeParse(examConfig).success)
+  const allowed =
+    (!ticket || [a, b].every((v) => Number.isInteger(v) && v >= 0)) &&
+    limit >= 1 &&
+    Number.isInteger(limit) &&
+    (!isExam || limits.safeParse(examConfig).success)
   function launch() {
     if (!allowed) return
-    const pool = shuffled(valid, isExam || (practice && random) || (mode === 'cards' && random))
+    const pool = ticket
+      ? [...shuffled(theoryBank).slice(0, a), ...shuffled(taskBank).slice(0, b)]
+      : plan
+        ? plan.items
+        : strategy === 'adaptive'
+          ? adaptive(shuffled(valid), progress, limit)
+          : shuffled(valid, isExam || (practice && random) || (mode === 'cards' && random))
     if (mode === 'errors' || ((practice || mode === 'cards') && weak))
       pool.sort((a, b) => progress(b).priority - progress(a).priority)
-    start(
-      createSession(
+    start({
+      ...createSession(
         pool.slice(0, limit).map((q) => q.id),
         mode,
         isExam || mix,
         isExam ? examConfig : undefined,
-        scope.kind === 'all' ? initial.source : caption(scope),
+        [strategy && strategies[strategy], scope.kind === 'all' ? initial.source : caption(scope)]
+          .filter(Boolean)
+          .join(' · ') || undefined,
         noCode,
       ),
-    )
+      strategy,
+      control: plan ? { minutes: plan.control, costs: pool.map(cost) } : undefined,
+    })
   }
   function assign(k: keyof Exam, v: number) {
     adjust({ ...exam, [k]: v })
@@ -85,9 +127,13 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
       )}
       <select
         aria-label="Режим"
-        value={mode}
+        value={strategy || mode}
         onChange={(e) => {
-          const m = e.target.value as Mode
+          const v = e.target.value
+          const next = v === 'adaptive' || v === 'intensive' || v === 'ticket' ? v : undefined
+          setStrategy(next)
+          setFresh(false)
+          const m = next === 'ticket' ? 'exam' : next ? 'practice' : (v as Mode)
           choose(m)
           setN(m === 'practice' ? 10 : 'all')
           setWeak(m === 'cards')
@@ -106,7 +152,19 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
               {modes[m]}
             </option>
           ))}
+        {!initial.ids &&
+          (['adaptive', 'intensive', 'ticket'] as const).map((k) => (
+            <option key={k} value={k}>
+              {strategies[k]}
+            </option>
+          ))}
       </select>
+      {strategy === 'adaptive' && (
+        <p>
+          Сначала разберём ошибки и темы, которые пора повторить. После каждого ответа порядок следующих
+          заданий меняется с учётом ваших успехов и сложности.
+        </p>
+      )}
       {!initial.ids && (
         <SourcePicker
           subject={subject}
@@ -178,42 +236,109 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
           ))}
         </details>
       )}
-      <div>
-        <div className="between mb-3">
-          <strong>Количество вопросов</strong>
-          <p>Доступно {max}</p>
+      {ticket ? (
+        <div className="stack">
+          {theoryBank.length > 0 && (
+            <NumberField
+              title={'Теория · доступно ' + theoryBank.length}
+              min={0}
+              max={theoryBank.length}
+              value={a}
+              set={setTheory}
+            />
+          )}
+          {java.length > 0 && java.length < exercises.length && (
+            <Switch text="Практика только по коду Java" on={javaOnly} change={setJavaOnly} />
+          )}
+          {taskBank.length > 0 && (
+            <NumberField
+              title={'Практика · доступно ' + taskBank.length}
+              min={0}
+              max={taskBank.length}
+              value={b}
+              set={setTasks}
+            />
+          )}
+          <p>
+            Случайный билет без повторов.{' '}
+            {taskBank.length === 0
+              ? 'В выбранных материалах есть только теория.'
+              : theoryBank.length === 0
+                ? 'В выбранных материалах есть только практика.'
+                : 'Сначала теория, затем практика.'}
+          </p>
         </div>
-        <div className="wrap gap-2!">
-          {[10, 20, 30, 50].map((i) => (
+      ) : sprint ? (
+        <div className="stack">
+          <NumberField title="Сколько минут есть" min={5} max={1440} value={minutes} set={setMinutes} />
+          <p>
+            Экзамен завтра? Начнём со слабых тем и ошибок. После тренировки можно пройти контрольный экзамен
+            по пройденным вопросам без подсказок.
+          </p>
+          {plan && limit > 0 ? (
+            <div className="settings-box">
+              <strong>
+                Тренировка ≈ {plan.minutes} мин · Контроль {plan.control} мин
+              </strong>
+              <p>
+                Заданий — {limit}, из них на исправление ошибок —{' '}
+                {plan.items.filter((q) => progress(q).error).length}
+              </p>
+              <p>
+                {s.topics
+                  .filter((t) => plan.items.some((q) => q.topic === t.id))
+                  .map((t) => t.title)
+                  .join(' · ')}
+              </p>
+            </div>
+          ) : (
+            max > 0 && (
+              <p className="orange">
+                {plan
+                  ? 'Увеличьте время, чтобы успеть пройти тренировку и контроль.'
+                  : 'Введите от 5 до 1440 минут.'}
+              </p>
+            )
+          )}
+        </div>
+      ) : (
+        <div>
+          <div className="between mb-3">
+            <strong>Количество вопросов</strong>
+            <p>Доступно {max}</p>
+          </div>
+          <div className="wrap gap-2!">
+            {[10, 20, 30, 50].map((i) => (
+              <button
+                className={'chip ' + (limit === i ? 'selected' : '')}
+                disabled={i > max}
+                key={i}
+                onClick={() => (isExam ? assign('count', i) : setN(i))}
+              >
+                {i}
+              </button>
+            ))}
             <button
-              className={'chip ' + (limit === i ? 'selected' : '')}
-              disabled={i > max}
-              key={i}
-              onClick={() => (isExam ? assign('count', i) : setN(i))}
+              className={'chip ' + (max === limit ? 'selected' : '')}
+              onClick={() => (isExam ? assign('count', max) : setN('all'))}
             >
-              {i}
+              Все
             </button>
-          ))}
-          <button
-            className={'chip ' + (max === limit ? 'selected' : '')}
-            onClick={() => (isExam ? assign('count', max) : setN('all'))}
-          >
-            Все
-          </button>
-          <input
-            type="number"
-            aria-label="Своё количество"
-            min={1}
-            max={max}
-            value={isNaN(limit) ? '' : limit}
-            onChange={(e) => {
-              const v = Math.min(e.target.valueAsNumber, max)
-              if (isExam) assign('count', v)
-              else setN(v)
-            }}
-          />
+            <input
+              type="number"
+              aria-label="Своё количество"
+              min={1}
+              max={max}
+              value={isNaN(limit) ? '' : limit}
+              onChange={(e) => {
+                const v = Math.min(e.target.valueAsNumber, max)
+                if (isExam) assign('count', v)
+                else setN(v)
+              }}
+            />
+          </div>
         </div>
-      </div>
+      )}
       {isExam ? (
         <div className="stack">
           <Switch
@@ -246,8 +371,8 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
             </div>
           </details>
           <p>
-            Вопросы и варианты перемешиваются. После сдачи вы оцените развёрнутые ответы и код. Таймер
-            продолжает идти при выходе.
+            {ticket ? 'Варианты ответа перемешиваются.' : 'Вопросы и варианты перемешиваются.'} После сдачи вы
+            оцените развёрнутые ответы и код. Таймер продолжает идти при выходе.
           </p>
           {!allowed && max > 0 && (
             <p className="red">Проверьте время, количество и возрастание порогов от 1 до 100.</p>
@@ -255,12 +380,12 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
         </div>
       ) : (
         <div>
-          {(practice || mode === 'cards') && (
+          {!strategy && (practice || mode === 'cards') && (
             <Switch text="Случайный порядок" on={random} change={setRandom} />
           )}
           {mode !== 'cards' && <Switch text="Перемешать варианты" on={mix} change={setMix} />}
           {practice && <Switch text="Только нерешённые" on={fresh} change={setFresh} />}
-          {(practice || mode === 'cards') && (
+          {!strategy && (practice || mode === 'cards') && (
             <Switch text="Сначала слабые и просроченные" on={weak} change={setWeak} />
           )}
         </div>

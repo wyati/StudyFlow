@@ -30,6 +30,10 @@ export const sessionSchema = z
   .object({
     id: z.string(),
     subject: z.string(),
+    strategy: z.enum(['adaptive', 'intensive', 'ticket', 'control']).optional(),
+    control: z
+      .object({ minutes: z.int().min(1).max(1440), costs: z.array(z.number().positive()) })
+      .optional(),
     mode: z.enum(['learn', 'practice', 'exam', 'errors', 'cards']),
     ids: z.array(z.string()).min(1),
     pos: z.int().nonnegative(),
@@ -101,6 +105,7 @@ export const empty = (): Store => ({
   collapsed: false,
 })
 export type Setup = {
+  strategy?: 'adaptive' | 'intensive' | 'ticket'
   scope?: import('./data/sources').Scope
   subject: string
   mode: Mode

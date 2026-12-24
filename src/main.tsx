@@ -106,7 +106,7 @@ function App({ loaded }: { loaded: ReturnType<typeof load> }) {
     set((d) => ({
       ...d,
       sessions: [s, ...d.sessions],
-      exams: s.exam ? { ...d.exams, [s.subject]: s.exam } : d.exams,
+      exams: s.exam && !s.strategy ? { ...d.exams, [s.subject]: s.exam } : d.exams,
     }))
     go(runPath(s))
   }

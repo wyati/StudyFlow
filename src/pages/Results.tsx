@@ -4,6 +4,7 @@ import { duration, modes, percent, points, titles, type Session } from '../model
 import { totals } from '../progress'
 import { useApp, subjectPath } from '../context'
 import { Bar, Favorite, Header, Media, Rich } from '../ui'
+import { fit, rank, strategies } from '../study'
 import { createSession } from '../session'
 import { variantFor } from '../variants'
 import { Feedback, Response } from '../questions/Feedback'
@@ -16,6 +17,19 @@ export function Results({ s }: { s: Session }) {
     bad = s.ids.filter((id) => ['partial', 'wrong'].includes(s.answers[id]?.result || ''))
   const subject = subjects.find((x) => s.subject === x.id)
   const archived = s.ids.some((id) => !questions.some((q) => q.id === id))
+  const control = s.strategy === 'intensive' ? s.control : undefined
+  const costs = new Map(s.ids.map((id, i) => [id, control?.costs[i]]))
+  const check =
+    control && !archived
+      ? fit(
+          rank(
+            s.ids.map((id) => byId[id]),
+            progress,
+          ),
+          (q) => costs.get(q.id) ?? Infinity,
+          control.minutes,
+        ).items
+      : []
   const stops = [t.correct, t.correct + t.partial, t.correct + t.partial + t.wrong].map(
     (n) => (n / s.ids.length) * 100 + '%',
   )
@@ -70,17 +84,60 @@ export function Results({ s }: { s: Session }) {
         </div>
       </div>
       <div className="wrap">
+        {control && subject && check.length > 0 && (
+          <button
+            className="primary"
+            onClick={() =>
+              start({
+                ...createSession(
+                  check.map((q) => q.id),
+                  'exam',
+                  true,
+                  {
+                    ...(data.exams[subject.id] || subject.exam),
+                    count: check.length,
+                    minutes: control.minutes,
+                  },
+                  strategies.control,
+                  !!s.alternate?.length,
+                ),
+                strategy: 'control',
+              })
+            }
+          >
+            Контрольный экзамен · {check.length} вопр. · {control.minutes} мин
+          </button>
+        )}
+        {s.strategy === 'ticket' && subject && (
+          <button
+            className="primary"
+            onClick={() => setup({ strategy: 'ticket', mode: 'exam', subject: subject.id })}
+          >
+            Новый билет
+          </button>
+        )}
         {archived ? (
           <p>Для повтора восстановите материалы из корзины.</p>
         ) : (
           <button
             className="primary"
             onClick={() =>
-              start(createSession(s.ids, s.mode, !!e || data.settings.mix, e, s.source, data.settings.noCode))
+              start({
+                ...createSession(
+                  [...s.ids],
+                  s.mode,
+                  !!e || data.settings.mix,
+                  e,
+                  s.source,
+                  s.strategy ? !!s.alternate?.length : data.settings.noCode,
+                ),
+                strategy: s.strategy,
+                control: s.control,
+              })
             }
           >
             <RotateCcw size={17} />
-            Повторить тренировку
+            {s.strategy === 'ticket' ? 'Повторить билет' : e ? 'Повторить экзамен' : 'Повторить тренировку'}
           </button>
         )}
         {!archived && !!bad.length && (

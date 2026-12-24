@@ -27,6 +27,7 @@ import {
   type Value,
 } from '../model'
 import { useApp } from '../context'
+import { practical, strategies } from '../study'
 import { modify, pending, recordAnswer, submit } from '../session'
 import { Bar, Favorite, IconButton, Media, Modal, Rich } from '../ui'
 import { Inputs, selectChoice } from '../questions/Inputs'
@@ -230,7 +231,7 @@ export function Run({ s, focus, toggleFocus }: { s: Session; focus: boolean; tog
         <div className="between flex-wrap">
           <div>
             <p>{owner(q).title}</p>
-            <h2>{reviewing ? 'Самопроверка' : modes[s.mode]}</h2>
+            <h2>{reviewing ? 'Самопроверка' : s.strategy ? strategies[s.strategy] : modes[s.mode]}</h2>
           </div>
           <div className="row">
             {exam && s.deadline && (
@@ -290,6 +291,7 @@ export function Run({ s, focus, toggleFocus }: { s: Session; focus: boolean; tog
                 <span className="purple text-sm font-medium">{topicName(q.topic)}</span>
                 <p>
                   {q.origin && sourceLabel(q) + ' · '}
+                  {s.strategy === 'ticket' && (practical(byId[id]) ? 'Практика · ' : 'Теория · ')}
                   {labels[q.type]} · {q.difficulty}
                 </p>
               </div>
