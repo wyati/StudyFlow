@@ -22,8 +22,10 @@ import './styles/features.css'
 import { Calendar } from './pages/Calendar'
 import { dayKey } from './planner'
 import { byId, subjects, initialize, unavailable } from './data/catalog'
-import { Materials } from './pages/Materials'
+const Materials = lazy(() => import('./pages/Materials').then((m) => ({ default: m.Materials })))
 import './styles/materials.css'
+import './styles/mobile.css'
+import { News } from './News'
 import { AppContext, runPath } from './context'
 import { type Setup, type Session } from './model'
 import { key, load } from './storage'
@@ -32,10 +34,10 @@ import { expire } from './session'
 import { aggregate } from './progress'
 import { Home, SubjectPage, Subjects } from './pages/Home'
 import { Library } from './pages/Library'
-import { Stats } from './pages/Stats'
-import { Settings } from './pages/Settings'
-import { Results } from './pages/Results'
-import { Run } from './pages/Run'
+const Stats = lazy(() => import('./pages/Stats').then((m) => ({ default: m.Stats })))
+const Settings = lazy(() => import('./pages/Settings').then((m) => ({ default: m.Settings })))
+const Results = lazy(() => import('./pages/Results').then((m) => ({ default: m.Results })))
+const Run = lazy(() => import('./pages/Run').then((m) => ({ default: m.Run })))
 import { Header, IconButton, asset } from './ui'
 import { Configure } from './pages/Setup'
 const ContentEditor = import.meta.env.DEV ? lazy(() => import('./pages/ContentEditor')) : null
@@ -92,6 +94,20 @@ function App({ loaded }: { loaded: ReturnType<typeof load> }) {
     subject = subjects.find((s) => s.id === id)
   const run = page === 'run' && session && !session.end
   const progress = useMemo(() => aggregate(data.events), [data.events, path])
+  const leave = () =>
+    !run ||
+    session?.mode !== 'exam' ||
+    session.submitted ||
+    window.confirm('Выйти из экзамена? Ответы сохранятся. Если включён таймер, он продолжит идти.')
+  useEffect(() => {
+    if (!run || session?.mode !== 'exam' || session.submitted) return
+    function warn(e: BeforeUnloadEvent) {
+      e.preventDefault()
+      e.returnValue = true
+    }
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [run, session?.mode, session?.submitted])
   const go = (url: string) => {
     location.hash = url
     open(false)
@@ -112,6 +128,10 @@ function App({ loaded }: { loaded: ReturnType<typeof load> }) {
   }
   useEffect(() => {
     const refresh = () => {
+      if (current() !== path && !leave()) {
+        history.replaceState(null, '', '#' + path)
+        return
+      }
       route(current())
       open(false)
       setup(null)
@@ -128,7 +148,7 @@ function App({ loaded }: { loaded: ReturnType<typeof load> }) {
       window.removeEventListener('focus', expireDue)
       document.removeEventListener('visibilitychange', expireDue)
     }
-  }, [])
+  }, [path, run, session?.mode, session?.submitted])
   useEffect(() => {
     if (!loaded.safe || unavailable || stale) return
     try {
@@ -269,6 +289,16 @@ function App({ loaded }: { loaded: ReturnType<typeof load> }) {
             </aside>
           </>
         )}
+        {!run && !menu && (
+          <nav className="dock" aria-label="Быстрая навигация">
+            {[routes[0], routes[1], routes[6]].map(nav)}
+            <button className="nav-btn" onClick={() => open(true)}>
+              <Menu />
+              <span>Ещё</span>
+            </button>
+          </nav>
+        )}
+        {page === 'home' && !stale && <News />}
         <main>
           {unavailable && (
             <p role="alert" className="orange mb-4">
@@ -294,7 +324,15 @@ function App({ loaded }: { loaded: ReturnType<typeof load> }) {
               </button>
             </section>
           ) : (
-            view()
+            <Suspense
+              fallback={
+                <div className="loading" role="status">
+                  Загрузка…
+                </div>
+              }
+            >
+              {view()}
+            </Suspense>
           )}
         </main>
         {!stale && modal && <Configure initial={modal} close={() => setup(null)} />}

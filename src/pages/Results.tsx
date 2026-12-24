@@ -108,7 +108,22 @@ export function Results({ s }: { s: Session }) {
             Контрольный экзамен · {check.length} вопр. · {control.minutes} мин
           </button>
         )}
-        {s.strategy === 'ticket' && subject && (
+        {s.recipe && subject && !archived && (
+          <button
+            className="secondary"
+            onClick={() =>
+              setup({
+                subject: s.subject,
+                mode: s.mode,
+                strategy: s.strategy === 'control' ? undefined : s.strategy,
+                previous: s,
+              })
+            }
+          >
+            Новый вариант с теми же настройками
+          </button>
+        )}
+        {s.strategy === 'ticket' && !s.recipe && subject && (
           <button
             className="primary"
             onClick={() => setup({ strategy: 'ticket', mode: 'exam', subject: subject.id })}
@@ -131,6 +146,10 @@ export function Results({ s }: { s: Session }) {
                   s.source,
                   s.strategy ? !!s.alternate?.length : data.settings.noCode,
                 ),
+                order: s.order,
+                alternate: s.alternate,
+                bugs: s.bugs,
+                recipe: s.recipe,
                 strategy: s.strategy,
                 control: s.control,
               })

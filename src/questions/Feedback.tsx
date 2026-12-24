@@ -52,6 +52,41 @@ export function Response({ q, a }: { q: Question; a?: Answer }) {
     </div>
   )
 }
+function CodeDiff({ answer, sample }: { answer: string; sample: string }) {
+  const left = answer.split('\n'),
+    right = sample.split('\n')
+  if (left.length * right.length > 250000) return <p>Для сравнения по строкам сократите решение.</p>
+  const lengths = Array.from({ length: left.length + 1 }, () => new Uint32Array(right.length + 1))
+  for (let i = left.length - 1; i >= 0; i--)
+    for (let j = right.length - 1; j >= 0; j--)
+      lengths[i][j] =
+        left[i].trim() === right[j].trim()
+          ? 1 + lengths[i + 1][j + 1]
+          : Math.max(lengths[i + 1][j], lengths[i][j + 1])
+  let i = 0,
+    j = 0
+  const rows = []
+  while (i < left.length || j < right.length) {
+    const same = i < left.length && j < right.length && left[i].trim() === right[j].trim()
+    const mine = !same && (j === right.length || (i < left.length && lengths[i + 1][j] >= lengths[i][j + 1]))
+    const line = mine ? left[i++] : right[j++]
+    if (same) i++
+    rows.push(
+      <span key={rows.length} className={same ? '' : mine ? 'orange' : 'green'}>
+        {same ? '  ' : mine ? '− ' : '+ '}
+        {line}
+        {'\n'}
+      </span>,
+    )
+  }
+  return (
+    <details>
+      <summary>Сравнить код с образцом</summary>
+      <p>− только у вас · + только в образце. Отступы не учитываются. Различия могут быть допустимы.</p>
+      <pre>{rows}</pre>
+    </details>
+  )
+}
 export function Feedback({ q, a, grade }: { q: Question; a: Answer; grade?: (g: Grade) => void }) {
   const report =
     (q.type === 'java' || q.type === 'essay') && done(a) && !a.offline ? review(q, String(a.value)) : null
@@ -80,6 +115,7 @@ export function Feedback({ q, a, grade }: { q: Question; a: Answer; grade?: (g: 
                 Парсер проверяет синтаксис и конструкции. Код не компилируется и не выполняется. Проверьте
                 логику самостоятельно.
               </p>
+              <CodeDiff answer={String(a.value)} sample={describe(q)} />
               {report.syntax.length ? (
                 report.syntax.map((s) => (
                   <p key={s} className="red">

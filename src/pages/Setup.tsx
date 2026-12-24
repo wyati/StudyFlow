@@ -3,7 +3,7 @@ import { Check, ChevronDown, Play } from 'lucide-react'
 import { bank, byId, inTopic, subjects } from '../data/catalog'
 import { labels, limits, type Exam, type Kind } from '../data/schema'
 import { modes, shuffled, type Setup, type Mode } from '../model'
-import { workload } from '../planner'
+import { estimate, workload } from '../planner'
 import { adaptive, intensive, rank, practical, strategies } from '../study'
 import { createSession } from '../session'
 import { Modal, NumberField, Switch } from '../ui'
@@ -16,32 +16,33 @@ function toggle<T>(arr: T[], v: T) {
 }
 export function Configure({ initial, close }: { initial: Setup; close: () => void }) {
   const { data, start, progress } = useApp()
+  const prev = initial.previous?.recipe
   const [subject, select] = useState(subjects.find((s) => s.id === initial.subject)?.id || subjects[0].id),
     [mode, choose] = useState(initial.mode)
   const [strategy, setStrategy] = useState(initial.strategy)
-  const [minutes, setMinutes] = useState(60)
-  const [theory, setTheory] = useState(2)
-  const [javaOnly, setJavaOnly] = useState(false)
-  const [tasks, setTasks] = useState(1)
+  const [minutes, setMinutes] = useState(prev?.minutes ?? 60)
+  const [theory, setTheory] = useState(prev?.theory ?? 2)
+  const [javaOnly, setJavaOnly] = useState(prev?.javaOnly ?? false)
+  const [tasks, setTasks] = useState(prev?.tasks ?? 1)
   const ticket = strategy === 'ticket',
     sprint = strategy === 'intensive'
   const s = subjects.find((s) => s.id === subject)!
-  const [topics, pick] = useState(initial.topic ? [initial.topic] : []),
-    [types, filter] = useState<Kind[]>([])
+  const [topics, pick] = useState(prev?.topics ?? (initial.topic ? [initial.topic] : [])),
+    [types, filter] = useState<Kind[]>(prev?.types ?? [])
   const [n, setN] = useState<number | 'all'>(
-    mode === 'practice' && !initial.ids && !initial.scope ? 10 : 'all',
+    prev?.n ?? (mode === 'practice' && !initial.ids && !initial.scope ? 10 : 'all'),
   )
-  const [scope, setScope] = useState(initial.scope ?? allSources)
-  const [mix, setMix] = useState(data.settings.mix),
-    [random, setRandom] = useState(data.settings.shuffle)
-  const [weak, setWeak] = useState(mode === 'cards'),
-    [fresh, setFresh] = useState(false)
-  const [exam, adjust] = useState<Exam>(data.exams[s.id] || s.exam)
-  const [noCode, avoid] = useState(data.settings.noCode)
+  const [scope, setScope] = useState(prev?.scope ?? initial.scope ?? allSources)
+  const [mix, setMix] = useState(prev?.mix ?? data.settings.mix),
+    [random, setRandom] = useState(prev?.random ?? data.settings.shuffle)
+  const [weak, setWeak] = useState(prev?.weak ?? mode === 'cards'),
+    [fresh, setFresh] = useState(prev?.fresh ?? false)
+  const [exam, adjust] = useState<Exam>(initial.previous?.exam || data.exams[s.id] || s.exam)
+  const [noCode, avoid] = useState(prev?.noCode ?? data.settings.noCode)
   const isExam = mode === 'exam',
     practice = mode === 'practice'
   const base = initial.ids ? initial.ids.map((id) => byId[id]) : scoped(bank(subject), scope)
-  const [origin, filterOrigin] = useState('')
+  const [origin, filterOrigin] = useState(prev?.origin ?? '')
   const hasTopics =
     base.some((q) => q.origin?.kind === 'topic') && base.some((q) => q.origin?.kind === 'exercise')
   const materials = base.filter(
@@ -103,6 +104,24 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
         noCode,
       ),
       strategy,
+      recipe: initial.ids
+        ? undefined
+        : {
+            minutes: minutes || 60,
+            theory: theory || 0,
+            tasks: tasks || 0,
+            javaOnly,
+            topics,
+            types,
+            n: isNaN(Number(n)) ? 'all' : n,
+            scope,
+            mix,
+            random,
+            weak,
+            fresh,
+            noCode,
+            origin,
+          },
       control: plan ? { minutes: plan.control, costs: pool.map(cost) } : undefined,
     })
   }
@@ -391,6 +410,26 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
         </div>
       )}
       {!max && <p className="orange">По этим условиям нет заданий. Измените выбор.</p>}
+      {allowed && !sprint && (
+        <p className="small">
+          Примерно{' '}
+          {Math.max(
+            1,
+            Math.ceil(
+              (ticket ? [theoryBank, taskBank] : [valid]).reduce(
+                (total, qs, i) =>
+                  total +
+                  (qs.length
+                    ? (qs.reduce((sum, q) => sum + estimate(q, noCode), 0) / qs.length) *
+                      (ticket ? [a, b][i] : limit)
+                    : 0),
+                0,
+              ),
+            ),
+          )}{' '}
+          мин · {s.title}
+        </p>
+      )}
       <button className="primary" disabled={!allowed} onClick={launch}>
         <Play size={16} fill="currentColor" />
         Начать · {limit || 0}

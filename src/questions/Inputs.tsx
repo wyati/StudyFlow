@@ -86,7 +86,7 @@ function Output({ value, change }: Props) {
 }
 function JavaInput({ q, value, change }: Props) {
   return q.type === 'java' ? (
-    <Suspense fallback={<p>Загрузка редактора…</p>}>
+    <Suspense fallback={<p className="loading">Загрузка редактора…</p>}>
       <Editor starter={q.starter} value={String(value ?? q.starter)} change={change} />
     </Suspense>
   ) : null

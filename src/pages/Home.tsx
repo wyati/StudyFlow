@@ -17,6 +17,7 @@ import {
   Timer,
   SlidersHorizontal,
 } from 'lucide-react'
+import { dayKey } from '../planner'
 import { bank, subjects, questions, inTopic, subjectTitle } from '../data/catalog'
 import type { Subject } from '../data/schema'
 import { runPath, subjectPath, useApp } from '../context'
@@ -70,11 +71,35 @@ function quantity(n: number, forms: string[]) {
     n + ' ' + forms[n % 100 > 10 && n % 100 < 15 ? 2 : n % 10 === 1 ? 0 : n % 10 >= 2 && n % 10 <= 4 ? 1 : 2]
   )
 }
+function arranged(p: { hidden: string[]; subjectOrder: string[]; pinned: string[] }, home: boolean) {
+  const position = (id: string) => (p.subjectOrder.includes(id) ? p.subjectOrder.indexOf(id) : Infinity)
+  return subjects
+    .filter((s) => !home || !p.hidden.includes(s.id))
+    .sort(
+      (a, b) =>
+        Number(p.pinned.includes(b.id)) - Number(p.pinned.includes(a.id)) || position(a.id) - position(b.id),
+    )
+}
 export function Subjects({ home = false }: { home?: boolean }) {
-  const { progress, go, setup } = useApp()
+  const { progress, go, setup, data, set } = useApp()
+  const prefs = data.settings,
+    list = arranged(prefs, home)
+  function toggle(k: 'hidden' | 'pinned', id: string) {
+    const ids = prefs[k]
+    set((d) => ({
+      ...d,
+      settings: { ...d.settings, [k]: ids.includes(id) ? ids.filter((i) => i !== id) : [...ids, id] },
+    }))
+  }
+  function move(i: number, j: number) {
+    const ids = list.map((x) => x.id)
+    ;[ids[i], ids[j]] = [ids[j], ids[i]]
+    set((d) => ({ ...d, settings: { ...d.settings, subjectOrder: ids } }))
+  }
+  if (!list.length) return <p>Все предметы скрыты. Вернуть их можно в разделе «Предметы».</p>
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      {subjects.map((s) => {
+      {list.map((s, i) => {
         const t = summary(bank(s.id), progress)
         return (
           <article className="panel subject lift stack" key={s.id}>
@@ -82,6 +107,7 @@ export function Subjects({ home = false }: { home?: boolean }) {
               <SubjectTile s={s} />
               <div>
                 <h3>{s.title}</h3>
+                {prefs.pinned.includes(s.id) && <span className="purple small">Закреплено</span>}
                 <p>
                   {quantity(s.topics.length, ['тема', 'темы', 'тем'])} <span className="dot" />{' '}
                   {quantity(t.total, ['вопрос', 'вопроса', 'вопросов'])}
@@ -89,7 +115,33 @@ export function Subjects({ home = false }: { home?: boolean }) {
               </div>
               <ChevronRight size={20} className="ml-auto shrink-0 muted" />
             </button>
-            {!home && <p>{s.description}</p>}
+            {!home && (
+              <>
+                <p>{s.description}</p>
+                <div className="wrap relative z-1">
+                  <button className="chip" onClick={() => toggle('pinned', s.id)}>
+                    {prefs.pinned.includes(s.id) ? 'Открепить' : 'Закрепить'}
+                  </button>
+                  <button className="chip" onClick={() => toggle('hidden', s.id)}>
+                    {prefs.hidden.includes(s.id) ? 'На главную' : 'Скрыть с главной'}
+                  </button>
+                  {[-1, 1].map((delta) => (
+                    <button
+                      key={delta}
+                      className="chip"
+                      aria-label={delta < 0 ? 'Переместить выше' : 'Переместить ниже'}
+                      disabled={
+                        !list[i + delta] ||
+                        prefs.pinned.includes(s.id) !== prefs.pinned.includes(list[i + delta].id)
+                      }
+                      onClick={() => move(i, i + delta)}
+                    >
+                      {delta < 0 ? '↑' : '↓'}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
             <div>
               <div className="between small mb-2.5">
                 <span>
@@ -153,6 +205,12 @@ export function Home() {
   const active = sorted.filter((s) => !s.end),
     s = active[0],
     finished = sorted.filter((s) => s.end)
+  const visible = arranged(data.settings, true)
+  const primary = visible[0] || subjects[0]
+  const plan = data.agenda.plans
+    .filter((p) => p.deadline >= dayKey() && visible.some((v) => v.id === p.subject))
+    .sort((a, b) => a.deadline.localeCompare(b.deadline))[0]
+  const recent = sorted.find((x) => x.recipe && visible.some((v) => v.id === x.subject))
   const t = summary(questions, progress)
   const count = s
     ? s.ids.filter((id) => (s.mode === 'exam' ? done(s.answers[id]) : s.answers[id]?.result)).length
@@ -195,6 +253,15 @@ export function Home() {
       <Reminder />
       <section className="hero">
         <div className="hero-inner">
+          {plan && (
+            <button className="link" onClick={() => go('calendar')}>
+              {plan.kind} · {subjectTitle(plan.subject)} ·{' '}
+              {plan.deadline === dayKey()
+                ? 'сегодня'
+                : 'осталось дней — ' +
+                  Math.round((Date.parse(plan.deadline) - Date.parse(dayKey())) / 86400000)}
+            </button>
+          )}
           <h2>{s ? subjectTitle(s.subject) || s.source : 'Начните подготовку'}</h2>
           {s ? (
             <>
@@ -208,7 +275,7 @@ export function Home() {
           )}
           <button
             className="primary"
-            onClick={() => (s ? go(runPath(s)) : setup({ subject: subjects[0].id, mode: 'practice' }))}
+            onClick={() => (s ? go(runPath(s)) : setup({ subject: primary.id, mode: 'practice' }))}
           >
             <Play size={16} fill="currentColor" />
             {s ? 'Продолжить' : 'Начать тренировку'}
@@ -223,24 +290,53 @@ export function Home() {
           )}
         </div>
       </section>
-      <div className="wrap">
-        {(['adaptive', 'intensive', 'ticket'] as const).map((strategy, i) => (
-          <button
-            key={strategy}
-            className="chip"
-            onClick={() =>
-              setup({
-                strategy,
-                subject: s?.subject || subjects[0].id,
-                mode: strategy === 'ticket' ? 'exam' : 'practice',
-              })
-            }
-          >
-            {['Адаптивная тренировка', 'Интенсив', 'Билеты'][i]}
-          </button>
-        ))}
-      </div>
       <TodayPlan />
+      <section className="stack">
+        <div className="between flex-wrap">
+          <h2>Быстрый старт</h2>
+          {recent && (
+            <button
+              className="link"
+              onClick={() =>
+                setup({
+                  subject: recent.subject,
+                  mode: recent.mode,
+                  strategy: recent.strategy === 'control' ? undefined : recent.strategy,
+                  previous: recent,
+                })
+              }
+            >
+              Последние настройки · {subjectTitle(recent.subject)}
+            </button>
+          )}
+        </div>
+        <div className="launches">
+          {(['adaptive', 'exam', 'intensive', 'ticket', 'cards', 'errors'] as const).map((key, i) => {
+            const Icon = [Target, Timer, Clock3, BookOpen, Layers3, RotateCcw][i]
+            return (
+              <button
+                key={key}
+                className="panel lift row"
+                onClick={() =>
+                  setup({
+                    subject: primary.id,
+                    strategy: key === 'adaptive' || key === 'intensive' || key === 'ticket' ? key : undefined,
+                    mode:
+                      key === 'ticket' || key === 'exam'
+                        ? 'exam'
+                        : key === 'cards' || key === 'errors'
+                          ? key
+                          : 'practice',
+                  })
+                }
+              >
+                <Icon size={20} />
+                {['Адаптивная тренировка', 'Экзамен', 'Интенсив', 'Билеты', 'Карточки', 'Мои ошибки'][i]}
+              </button>
+            )
+          })}
+        </div>
+      </section>
       <Metrics values={stats(data.events, data.sessions)} review={t.due} />
       <section>
         <div className="section-title">

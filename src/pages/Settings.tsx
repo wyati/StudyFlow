@@ -1,3 +1,4 @@
+import { News, Report } from '../News'
 import { useState } from 'react'
 import { subjects } from '../data/catalog'
 import { useApp } from '../context'
@@ -18,8 +19,12 @@ export function Settings() {
   return (
     <div className="page">
       <Header title="Настройки">
-        <span className="small">StudyFlow 2.4.0</span>
+        <span className="small">StudyFlow 2.5.0</span>
       </Header>
+      <div className="wrap">
+        <News manual />
+        <Report />
+      </div>
       <Backups />
       <section className="panel pad stack">
         <h3>Интерфейс</h3>
@@ -49,6 +54,7 @@ export function Settings() {
       </section>
       <section className="panel pad stack">
         <h3>Занятия</h3>
+        <Switch text="Свайпы в занятиях" on={prefs.swipes} change={(v) => update('swipes', v)} />
         <Switch
           text="Java без ручного написания кода"
           on={prefs.noCode}

@@ -11,6 +11,8 @@ import {
   RotateCcw,
   Timer,
 } from 'lucide-react'
+import { Report } from '../News'
+import { builtIn } from '../data/personal'
 import { byId, topicName, sourceLabel, owner } from '../data/catalog'
 import { labels } from '../data/schema'
 import {
@@ -147,7 +149,7 @@ export function Run({ s, focus, toggleFocus }: { s: Session; focus: boolean; tog
     if (reviewing) return
     const update = () => {
       if (s.mode === 'exam') tick(Date.now())
-      edit(() => {})
+      if (Date.now() - lastTick.current >= 10000 || document.hidden) edit(() => {})
     }
     const timer = setInterval(() => {
       if (document.visibilityState === 'visible') update()
@@ -205,6 +207,8 @@ export function Run({ s, focus, toggleFocus }: { s: Session; focus: boolean; tog
     window.addEventListener('keydown', handle)
     return () => window.removeEventListener('keydown', handle)
   })
+  const swipe = useRef<number[] | null>(null)
+  const flagged = s.ids.filter((k) => s.answers[k]?.flag)
   const numberPanel = (
     <div className="numbers">
       {s.ids.map((k, i) => {
@@ -284,7 +288,32 @@ export function Run({ s, focus, toggleFocus }: { s: Session; focus: boolean; tog
             </div>
           </aside>
         )}
-        <div className="stack problem">
+        <div
+          className="stack problem"
+          onTouchStart={(e) => {
+            const t = e.touches[0]
+            swipe.current =
+              data.settings.swipes &&
+              !cards &&
+              !reviewing &&
+              e.touches.length === 1 &&
+              t.clientX > 25 &&
+              t.clientX < innerWidth - 25 &&
+              !(e.target as Element).closest(
+                'button,input,textarea,.editor,select,dialog,pre,table,[contenteditable]',
+              )
+                ? [t.clientX, t.clientY]
+                : null
+          }}
+          onTouchEnd={(e) => {
+            const start = swipe.current
+            swipe.current = null
+            if (!start || e.touches.length || window.getSelection()?.toString()) return
+            const dx = e.changedTouches[0].clientX - start[0],
+              dy = e.changedTouches[0].clientY - start[1]
+            if (Math.abs(dx) > Math.max(75, 2 * Math.abs(dy))) move(s.pos + (dx < 0 ? 1 : -1))
+          }}
+        >
           <article className="panel pad stack">
             <div className="between">
               <div>
@@ -348,6 +377,7 @@ export function Run({ s, focus, toggleFocus }: { s: Session; focus: boolean; tog
                     const dx = e.changedTouches[0].clientX - touch.current[0],
                       dy = e.changedTouches[0].clientY - touch.current[1]
                     if (
+                      !data.settings.swipes ||
                       Math.max(Math.abs(dx), Math.abs(dy)) < 55 ||
                       a.result ||
                       (e.target instanceof Element && e.target.closest('pre'))
@@ -369,7 +399,11 @@ export function Run({ s, focus, toggleFocus }: { s: Session; focus: boolean; tog
                       {'template' in q && <pre>{q.template}</pre>}
                       {q.type === 'match' && <p>{q.answer.map((v) => v[0]).join(' · ')}</p>}
                       <ContextOptions q={q} order={props.order} />
-                      <p>Нажмите или смахните, чтобы перевернуть</p>
+                      <p>
+                        {data.settings.swipes
+                          ? 'Нажмите или смахните, чтобы перевернуть'
+                          : 'Нажмите, чтобы перевернуть'}
+                      </p>
                     </>
                   )}
                 </div>
@@ -389,10 +423,22 @@ export function Run({ s, focus, toggleFocus }: { s: Session; focus: boolean; tog
               </>
             ) : (
               <>
-                <h2 className="prompt">
-                  <Rich text={q.prompt} />
-                </h2>
-                <Media q={q} />
+                {q.type === 'java' ? (
+                  <details key={id} open>
+                    <summary>Условие задания</summary>
+                    <h2 className="prompt">
+                      <Rich text={q.prompt} />
+                    </h2>
+                    <Media q={q} />
+                  </details>
+                ) : (
+                  <>
+                    <h2 className="prompt">
+                      <Rich text={q.prompt} />
+                    </h2>
+                    <Media q={q} />
+                  </>
+                )}
                 {!locked && !a.offline && <Inputs key={id + q.type + labFormat(s, id)} {...props} />}
                 {!locked && isSelf && (
                   <button
@@ -461,6 +507,22 @@ export function Run({ s, focus, toggleFocus }: { s: Session; focus: boolean; tog
                 )}
               </>
             )}
+            {!focus && (
+              <div className="between flex-wrap small">
+                {!reviewing && !cards && (
+                  <button
+                    className="link"
+                    onClick={() => {
+                      patch({ flag: !a.flag })
+                      if (!a.flag && !last) move(s.pos + 1)
+                    }}
+                  >
+                    {a.flag ? 'Снять отметку' : 'Отложить вопрос'}
+                  </button>
+                )}
+                <Report question={builtIn(original.id) ? original.id : undefined} />
+              </div>
+            )}
           </article>
           {!reviewing && (
             <div className="between controls">
@@ -507,6 +569,25 @@ export function Run({ s, focus, toggleFocus }: { s: Session; focus: boolean; tog
             }{' '}
             из {size}. {cards ? '' : 'Введённые ответы будут отправлены на проверку.'}
           </p>
+          {flagged.length > 0 && (
+            <div className="stack">
+              <strong>Отложенные вопросы</strong>
+              <div className="wrap">
+                {flagged.map((k) => (
+                  <button
+                    key={k}
+                    className="chip"
+                    onClick={() => {
+                      ask(false)
+                      move(s.ids.indexOf(k))
+                    }}
+                  >
+                    № {s.ids.indexOf(k) + 1}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           <div className="wrap">
             <button className="secondary" onClick={() => ask(false)}>
               Вернуться

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { EditorView, keymap } from '@codemirror/view'
+import { useApp } from '../context'
 import { russian } from './ru'
 import { basicSetup } from 'codemirror'
 import { indentWithTab } from '@codemirror/commands'
@@ -17,12 +18,48 @@ export default function Editor({
   change: (v: string) => void
   starter: string
 }) {
+  const { data, set } = useApp()
+  function insert(symbol: string) {
+    const v = editor.current
+    if (!v) return
+    const { from, to } = v.state.selection.main
+    const close = ({ '(': ')', '{': '}', '[': ']' } as Record<string, string>)[symbol]
+    if (close) {
+      const selection = v.state.sliceDoc(from, to)
+      v.dispatch({
+        changes: { from, to, insert: symbol + selection + close },
+        selection: { anchor: from + 1, head: to + 1 },
+        scrollIntoView: true,
+      })
+    } else if (')]}'.includes(symbol) && from === to && v.state.sliceDoc(from, from + 1) === symbol)
+      v.dispatch({ selection: { anchor: from + 1 } })
+    else v.dispatch(v.state.replaceSelection(symbol))
+    v.focus()
+  }
   const ref = useRef<HTMLDivElement>(null),
     editor = useRef<EditorView | null>(null),
     update = useRef(change)
   update.current = change
   const [full, expand] = useState(false),
     [reset, ask] = useState(false)
+  useEffect(() => {
+    const vv = window.visualViewport
+    if (!full || !vv) return
+    function resize() {
+      const el = ref.current?.parentElement
+      if (el && vv) {
+        el.style.setProperty('--vh', vv.height + 'px')
+        el.style.setProperty('--top', vv.offsetTop + 'px')
+      }
+    }
+    resize()
+    vv.addEventListener('resize', resize)
+    vv.addEventListener('scroll', resize)
+    return () => {
+      vv.removeEventListener('resize', resize)
+      vv.removeEventListener('scroll', resize)
+    }
+  }, [full])
   useEffect(() => {
     const palette = new Compartment()
     const theme = () =>
@@ -38,6 +75,7 @@ export default function Editor({
       extensions: [
         russian,
         basicSetup,
+        EditorView.lineWrapping,
         java(),
         palette.of(theme()),
         keymap.of([indentWithTab]),
@@ -74,6 +112,21 @@ export default function Editor({
       <div className="between">
         <strong>Java</strong>
         <div className="row">
+          {[-1, 1].map((step) => (
+            <button
+              key={step}
+              className="chip"
+              aria-label={step < 0 ? 'Уменьшить код' : 'Увеличить код'}
+              disabled={data.settings.editor === (step < 0 ? 12 : 24)}
+              onClick={() =>
+                set((d) => ({ ...d, settings: { ...d.settings, editor: d.settings.editor + step } }))
+              }
+            >
+              {step < 0 ? 'A−' : 'A+'}
+            </button>
+          ))}
+        </div>
+        <div className="row">
           <IconButton icon={RotateCcw} label="Вернуть шаблон" click={() => ask(true)} />
           <IconButton
             icon={full ? Minimize2 : Maximize2}
@@ -81,6 +134,18 @@ export default function Editor({
             click={() => expand(!full)}
           />
         </div>
+      </div>
+      <div className="symbols">
+        {Array.from('{}()[];<>=').map((symbol) => (
+          <button
+            key={symbol}
+            type="button"
+            onPointerDown={(e) => e.preventDefault()}
+            onClick={() => insert(symbol)}
+          >
+            {symbol}
+          </button>
+        ))}
       </div>
       <div ref={ref} className="editor-body" />
       {reset && (

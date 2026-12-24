@@ -1,3 +1,4 @@
+import { scopeSchema } from './data/sources'
 import { z } from 'zod'
 import { blankAgenda, type Agenda } from './planner'
 import { limits, type Kind, type Question, type Exam } from './data/schema'
@@ -26,10 +27,29 @@ const answer = z.object({
 })
 export type Answer = z.infer<typeof answer>
 const dict = <T extends z.ZodType>(item: T) => z.record(z.string(), item)
+const recipeSchema = z.object({
+  topics: z.array(z.string()),
+  types: z.array(
+    z.enum(['single', 'multiple', 'boolean', 'short', 'essay', 'java', 'output', 'gaps', 'match', 'order']),
+  ),
+  origin: z.string(),
+  scope: scopeSchema,
+  minutes: z.number(),
+  theory: z.number(),
+  tasks: z.number(),
+  javaOnly: z.boolean(),
+  mix: z.boolean(),
+  random: z.boolean(),
+  weak: z.boolean(),
+  fresh: z.boolean(),
+  noCode: z.boolean(),
+  n: z.union([z.number(), z.literal('all')]),
+})
 export const sessionSchema = z
   .object({
     id: z.string(),
     subject: z.string(),
+    recipe: recipeSchema.optional(),
     strategy: z.enum(['adaptive', 'intensive', 'ticket', 'control']).optional(),
     control: z
       .object({ minutes: z.int().min(1).max(1440), costs: z.array(z.number().positive()) })
@@ -67,6 +87,10 @@ export const eventSchema = z.object({
 })
 export type Attempt = z.infer<typeof eventSchema>
 export const preferences = z.object({
+  swipes: z.boolean().default(true),
+  hidden: z.array(z.string()).default([]),
+  pinned: z.array(z.string()).default([]),
+  subjectOrder: z.array(z.string()).default([]),
   theme: z.enum(['light', 'dark', 'system']).default('dark'),
   noCode: z.boolean().default(false),
   font: z.int().min(14).max(22),
@@ -105,6 +129,7 @@ export const empty = (): Store => ({
   collapsed: false,
 })
 export type Setup = {
+  previous?: Session
   strategy?: 'adaptive' | 'intensive' | 'ticket'
   scope?: import('./data/sources').Scope
   subject: string

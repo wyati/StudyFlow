@@ -6,8 +6,10 @@ const modules = import.meta.glob('./subjects/*/*.json', { eager: true, import: '
 export const original = readCatalog(manifest, (p) => modules['./subjects/' + p])
 export let { subjects, questions, owners, byId, personal } = combine(original, blankPersonal())
 export let unavailable = false
+const index = new Map<string, Question[]>()
 function install(next: ReturnType<typeof combine>) {
   ;({ subjects, questions, owners, byId, personal } = next)
+  index.clear()
   setHistory(next.personal.history)
 }
 export async function initialize() {
@@ -27,7 +29,16 @@ export async function commit(
 }
 export const topicName = (id: string) => owners.get(id)?.topics.find((t) => t.id === id)?.title || 'Архив'
 export const owner = (q: Question) => owners.get(q.topic)!
-export const bank = (id: string) => questions.filter((q) => owner(q).id === id)
+export function bank(id: string) {
+  if (!index.size) {
+    for (const q of questions) {
+      const subject = owner(q).id
+      if (!index.has(subject)) index.set(subject, [])
+      index.get(subject)!.push(q)
+    }
+  }
+  return index.get(id)?.slice() ?? []
+}
 export const subjectTitle = (id: string) =>
   subjects.find((s) => s.id === id)?.title ?? personal.subjects.find((s) => s.id === id)?.title
 export const inTopic = (q: Question, topic: string) =>
