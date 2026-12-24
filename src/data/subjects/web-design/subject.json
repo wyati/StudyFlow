@@ -1,0 +1,97 @@
+{
+  "version": 1,
+  "id": "web-design",
+  "title": "Веб-дизайн",
+  "icon": "book",
+  "color": "green",
+  "description": "Теория HTML и CSS по лекциям. Выберите один ответ из четырёх или впишите название атрибута или свойства.",
+  "topics": [
+    {
+      "id": "web-meta",
+      "title": "Метатеги и сведения о странице"
+    },
+    {
+      "id": "web-tables",
+      "title": "Таблицы HTML"
+    },
+    {
+      "id": "web-maps",
+      "title": "Карты изображений"
+    },
+    {
+      "id": "web-frames",
+      "title": "Фреймы HTML"
+    },
+    {
+      "id": "web-css",
+      "title": "Подключение CSS и правила стилей"
+    },
+    {
+      "id": "web-selectors",
+      "title": "Селекторы CSS"
+    },
+    {
+      "id": "web-attr",
+      "title": "Селекторы атрибутов"
+    },
+    {
+      "id": "web-comb",
+      "title": "Комбинаторы"
+    },
+    {
+      "id": "web-pseudo",
+      "title": "Псевдоклассы"
+    },
+    {
+      "id": "web-elements",
+      "title": "Псевдоэлементы"
+    },
+    {
+      "id": "web-text",
+      "title": "Текст и шрифты"
+    },
+    {
+      "id": "web-cursor",
+      "title": "Курсоры"
+    },
+    {
+      "id": "web-display",
+      "title": "Отображение и видимость"
+    },
+    {
+      "id": "web-box",
+      "title": "Размеры, поля и отступы"
+    },
+    {
+      "id": "web-float",
+      "title": "Обтекание и поплавки"
+    },
+    {
+      "id": "web-position",
+      "title": "Позиционирование и слои"
+    },
+    {
+      "id": "web-flex",
+      "title": "Flexbox"
+    },
+    {
+      "id": "web-color",
+      "title": "Цвет и прозрачность"
+    },
+    {
+      "id": "web-bg",
+      "title": "Фон и его размеры"
+    },
+    {
+      "id": "web-grad",
+      "title": "Градиенты"
+    }
+  ],
+  "exam": {
+    "count": 20,
+    "minutes": 0,
+    "pass": 60,
+    "good": 75,
+    "excellent": 90
+  }
+}

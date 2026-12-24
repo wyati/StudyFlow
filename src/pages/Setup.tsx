@@ -76,6 +76,15 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
         ? Math.min(exam.count, max)
         : count
   const examConfig = { ...exam, count: limit }
+  const webExam =
+    subject === 'web-design' &&
+    isExam &&
+    !ticket &&
+    !initial.ids &&
+    valid.every((q) => q.id.startsWith('web-'))
+  const singles = webExam ? valid.filter((q) => q.type === 'single') : []
+  const shorts = webExam ? valid.filter((q) => q.type === 'short') : []
+  const written = Math.max(limit - singles.length, Math.min(shorts.length, limit >= 3 ? 2 : 0))
   const allowed =
     (!ticket || [a, b].every((v) => Number.isInteger(v) && v >= 0)) &&
     limit >= 1 &&
@@ -83,13 +92,15 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
     (!isExam || limits.safeParse(examConfig).success)
   function launch() {
     if (!allowed) return
-    const pool = ticket
-      ? [...shuffled(theoryBank).slice(0, a), ...shuffled(taskBank).slice(0, b)]
-      : plan
-        ? plan.items
-        : strategy === 'adaptive'
-          ? adaptive(shuffled(valid), progress, limit)
-          : shuffled(valid, isExam || (practice && random) || (mode === 'cards' && random))
+    const pool = webExam
+      ? webVariant(singles, shorts, limit, written)
+      : ticket
+        ? [...shuffled(theoryBank).slice(0, a), ...shuffled(taskBank).slice(0, b)]
+        : plan
+          ? plan.items
+          : strategy === 'adaptive'
+            ? adaptive(shuffled(valid), progress, limit)
+            : shuffled(valid, isExam || (practice && random) || (mode === 'cards' && random))
     if (mode === 'errors' || ((practice || mode === 'cards') && weak))
       pool.sort((a, b) => progress(b).priority - progress(a).priority)
     start({
@@ -390,8 +401,15 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
             </div>
           </details>
           <p>
-            {ticket ? 'Варианты ответа перемешиваются.' : 'Вопросы и варианты перемешиваются.'} После сдачи вы
-            оцените развёрнутые ответы и код. Таймер продолжает идти при выходе.
+            {webExam && allowed ? (
+              <>
+                Один ответ из четырёх — {limit - written}. Короткий ответ — {written}. Введите только
+                название. Регистр букв не важен. Разбор откроется после сдачи.
+              </>
+            ) : (
+              <>Вопросы и варианты перемешиваются. Разбор доступен после сдачи.</>
+            )}
+            {exam.minutes > 0 && ' Таймер продолжает идти при выходе.'}
           </p>
           {!allowed && max > 0 && (
             <p className="red">Проверьте время, количество и возрастание порогов от 1 до 100.</p>
@@ -436,4 +454,27 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
       </button>
     </Modal>
   )
+}
+
+function webVariant(
+  singles: ReturnType<typeof bank>,
+  shorts: ReturnType<typeof bank>,
+  count: number,
+  written: number,
+) {
+  const seen = new Set<string>()
+  function draw(pool: ReturnType<typeof bank>, n: number) {
+    const first: ReturnType<typeof bank> = []
+    const rest: ReturnType<typeof bank> = []
+    for (const q of shuffled(pool)) {
+      if (first.length === n) break
+      if (seen.has(q.topic)) rest.push(q)
+      else {
+        seen.add(q.topic)
+        first.push(q)
+      }
+    }
+    return first.concat(rest.slice(0, n - first.length))
+  }
+  return shuffled([...draw(shorts, written), ...draw(singles, count - written)])
 }
