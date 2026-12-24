@@ -42,6 +42,7 @@ export function createSession(
     id: now.toString(36) + Math.random().toString(36).slice(2, 7),
     subject: owners.size > 1 ? 'mixed' : owner(byId[ids[0]]).id,
     source,
+    labRevision: 2,
     alternate,
     mode,
     ids,

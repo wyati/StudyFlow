@@ -50,6 +50,7 @@ export const sessionSchema = z
     id: z.string(),
     subject: z.string(),
     recipe: recipeSchema.optional(),
+    labRevision: z.literal(2).optional(),
     strategy: z.enum(['adaptive', 'intensive', 'ticket', 'control']).optional(),
     control: z
       .object({ minutes: z.int().min(1).max(1440), costs: z.array(z.number().positive()) })

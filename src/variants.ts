@@ -1,4 +1,6 @@
 import type { Question } from './data/schema'
+import oldLabs from './legacyLabs.json'
+const originalLabs = new Map((oldLabs as Question[]).map(q => [q.id, q]))
 import { points, choices, shuffled, type Session } from './model'
 // An existing attempt keeps the text, answer and option order in effect when it began.
 let revisions = new Map<string, { until: number; question: Question }[]>()
@@ -15,10 +17,11 @@ export function indexHistory(history: { until: number; question: Question }[]) {
 }
 export function variantFor(
   q: Question,
-  s: Pick<Session, 'alternate' | 'bugs'> & { start?: number },
+  s: Pick<Session, 'alternate' | 'bugs' | 'labRevision'> & { start?: number },
   history = revisions,
 ): Question {
   if (s.start !== undefined) q = history.get(q.id)?.find((v) => v.until > s.start!)?.question ?? q
+  if (s.start !== undefined && !s.labRevision) q = originalLabs.get(q.id) ?? q
   if (q.type !== 'java' || !q.alternative || !s.alternate?.includes(q.id)) return q
   return {
     id: q.id,
