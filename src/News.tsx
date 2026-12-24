@@ -56,14 +56,12 @@ export function News({ manual = false }: { manual?: boolean }) {
 export function Report({ question }: { question?: string }) {
   const [open, set] = useState(false)
   const url =
-    'https://github.com/wyati/StudyFlow/issues/new?' +
-    new URLSearchParams({
-      title: 'Ошибка в StudyFlow 2.5',
-      body:
-        'Версия 2.5.0' +
-        (question ? ' · ' + question : '') +
+    'https://t.me/wixsyw?text=' +
+    encodeURIComponent(
+      'Ошибка в StudyFlow' +
+        (question ? '\nВопрос — ' + question : '') +
         '\nУстройство и браузер — \nКак повторить — \nЧто произошло — ',
-    })
+    )
   return (
     <>
       <button className="link" onClick={() => set(true)}>
@@ -72,11 +70,11 @@ export function Report({ question }: { question?: string }) {
       {open && (
         <Modal title="Сообщить об ошибке" close={() => set(false)}>
           <p>
-            Откроется черновик на GitHub. Для публикации нужен аккаунт. Сообщение будет видно всем. Не
-            добавляйте личные данные и резервные копии.
+            Откроется личный чат с @wixsyw в Telegram. Опишите, что произошло и как повторить ошибку.
+            Если удобно, приложите скриншот.
           </p>
           <a className="primary" href={url} target="_blank" rel="noreferrer">
-            Открыть черновик
+            Написать в Telegram
           </a>
         </Modal>
       )}
