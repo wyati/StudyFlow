@@ -1,0 +1,150 @@
+.reader {
+  max-width: 880px;
+  margin-inline: auto;
+  line-height: 1.67;
+}
+.reader :is(.primary, .secondary, .chip) {
+  white-space: normal;
+  text-align: center;
+}
+.reader :is(pre, code),
+.trace code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 3;
+}
+.reader label {
+  display: grid;
+  gap: 7px;
+}
+.reader textarea {
+  width: 100%;
+  resize: vertical;
+  min-height: 110px;
+}
+.course-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  padding: 4px;
+  gap: 4px;
+  border-radius: 14px;
+  background: var(--panel);
+  border: 1px solid var(--edge);
+}
+.course-tabs button {
+  min-height: 46px;
+  color: var(--muted);
+  text-align: center;
+  border-radius: 10px;
+  font-weight: 600;
+  font-size: 0.91rem;
+}
+.course-tabs [aria-current] {
+  background: color-mix(in srgb, var(--accent) 17%, transparent);
+  color: var(--lilac);
+}
+.principle,
+.step-explain {
+  padding: 18px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel));
+  border-left: 3px solid var(--lilac);
+}
+.markable {
+  white-space: pre-wrap;
+  scroll-margin: 20vh;
+  user-select: text;
+}
+.markable button {
+  padding-top: 6px;
+  min-height: 34px;
+  font-size: 0.78rem;
+}
+.markable mark {
+  background: #ffdf8680;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 2px;
+}
+.code-trace {
+  border-radius: 14px;
+  border: 1px solid var(--edge);
+  background: var(--bg);
+  overflow: hidden;
+}
+.code-trace button {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+  width: 100%;
+  padding: 13px 10px;
+  gap: 8px;
+  font-size: 0.88rem;
+  border-left: 3px solid transparent;
+  line-height: 1.55;
+}
+.code-trace button span {
+  color: var(--muted);
+  text-align: center;
+}
+.code-trace .current {
+  border-color: var(--lilac);
+  background: color-mix(in srgb, var(--accent) 14%, transparent);
+  color: var(--lilac);
+}
+.step-explain .wrap {
+  font-weight: 650;
+  margin-bottom: 8px;
+  color: var(--lilac);
+}
+.reader details summary {
+  color: var(--lilac);
+  padding: 6px 0;
+}
+.reader details[open] summary {
+  margin-bottom: 12px;
+}
+.reader .exercise input {
+  font-family: monospace;
+}
+.reader .exercise .option:disabled {
+  opacity: 0.85;
+}
+.reader .history {
+  width: 100%;
+}
+.lecture-body table {
+  border-collapse: collapse;
+  min-width: 100%;
+}
+.lecture-body td {
+  border: 1px solid var(--edge);
+  padding: 9px;
+}
+.lecture-body tr:first-child {
+  font-weight: 650;
+  color: var(--lilac);
+}
+.lecture-body .scroll {
+  overflow: auto;
+}
+@media (max-width: 620px) {
+  .course-tabs {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .reader .panel.pad {
+    padding: 15px;
+  }
+  .reader .exercise > .wrap button {
+    flex: 1;
+  }
+  .trace .between button {
+    padding-inline: 10px;
+    font-size: 0.83rem;
+  }
+  .reader .primary {
+    max-width: 100%;
+  }
+  .markable button {
+    min-height: 42px;
+  }
+}

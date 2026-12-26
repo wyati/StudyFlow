@@ -22,6 +22,7 @@ import './styles/features.css'
 import { Calendar } from './pages/Calendar'
 import { dayKey } from './planner'
 import { byId, subjects, initialize, unavailable } from './data/catalog'
+const Course = lazy(() => import('./course/Course'))
 const Materials = lazy(() => import('./pages/Materials').then((m) => ({ default: m.Materials })))
 import './styles/materials.css'
 import './styles/mobile.css'
@@ -186,6 +187,8 @@ function App({ loaded }: { loaded: ReturnType<typeof load> }) {
   }, [page, session?.end, run])
   function view() {
     switch (page) {
+      case 'course':
+        return <Course key={path} path={path} />
       case 'materials':
         return <Materials key={path} initial={id} />
       case 'calendar':
@@ -230,7 +233,7 @@ function App({ loaded }: { loaded: ReturnType<typeof load> }) {
   function nav([url, name, Icon]: (typeof routes)[number]) {
     const active =
       page === url ||
-      (url === 'subjects' && ['subject', 'bank'].includes(page)) ||
+      (url === 'subjects' && ['subject', 'bank', 'course'].includes(page)) ||
       (url === 'errors' && page === 'review')
     return (
       <button

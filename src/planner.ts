@@ -1,3 +1,4 @@
+import { theoryBudget } from './course'
 import { z } from 'zod'
 import { scopeSchema, scoped } from './data/sources'
 import type { Question } from './data/schema'
@@ -125,7 +126,7 @@ export function workload(data: Store, qs: Question[]) {
   }
 }
 export function buildAgenda(data: Store, plans: Plan[], week: number[], qs: Question[], today = dayKey()) {
-  const weight = workload(data, qs),
+  const baseWeight = workload(data, qs),
     progress = aggregate(data.events)
   const slots: Slot[] = [],
     warnings: string[] = []
@@ -161,6 +162,8 @@ export function buildAgenda(data: Store, plans: Plan[], week: number[], qs: Ques
       }
     }
     const fresh = pool.filter((q) => !covered.has(q.id) && !progress(q).learned)
+    const theory = theoryBudget(data, fresh)
+    const weight = (q: Question) => baseWeight(q) + (theory.get(q.id) ?? 0)
     const doneReviews = new Set(
       slots
         .filter(
@@ -269,6 +272,7 @@ export function buildAgenda(data: Store, plans: Plan[], week: number[], qs: Ques
       }
     }
   }
+  const weight = baseWeight
   // Divide remaining time between subjects that share the same review day.
   for (const [index, { date, pool, plan, max }] of reviews.entries()) {
     const concurrent = reviews.slice(index).filter((r) => r.date === date).length

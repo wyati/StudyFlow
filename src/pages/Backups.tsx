@@ -56,7 +56,12 @@ export function Reminder() {
   const count = data.sessions.filter((s) => s.end && s.end > last).length
   if (!(
     count >= 10 ||
-    (Date.now() - last >= info.period * day && (count || personal.questions.length || data.sessions.length))
+    (Date.now() - last >= info.period * day &&
+      (count ||
+        personal.questions.length ||
+        personal.lectures.length ||
+        Object.keys(data.readings).length ||
+        data.sessions.length))
   ))
     return null
   return (
@@ -115,6 +120,7 @@ function Preview({
     ['Избранное', data.favorites.length, d?.favorites.length],
     ['Планы', data.agenda.plans.length, d?.agenda.plans.length],
     ['Личные вопросы', personal.questions.length, l?.questions.length],
+    ['Лекции', personal.lectures.length, l?.lectures.length],
     ['Подборки', personal.collections.length, l?.collections.length],
     ['В корзине', personal.deleted.length, l?.deleted.length],
   ]

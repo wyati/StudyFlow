@@ -490,7 +490,14 @@ export function Materials({ initial }: { initial?: string }) {
           )}
         </div>
         {own?.description && <p>{own.description}</p>}
-        <div className="material-tabs row">
+        <div className="material-tabs row flex-wrap">
+          <button className="chip" onClick={() => go('course/' + subject.id)}>
+            Лекции ·{' '}
+            {
+              personal.lectures.filter((l) => l.subject === subject.id && !personal.deleted.includes(l.topic))
+                .length
+            }
+          </button>
           <button
             className={'chip ' + (!groups ? 'selected' : '')}
             aria-pressed={!groups}

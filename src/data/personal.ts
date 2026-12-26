@@ -24,12 +24,23 @@ const collection = z.object({
     .refine((ids) => new Set(ids).size === ids.length),
 })
 export type Collection = z.infer<typeof collection>
+export const lectureSchema = z.object({
+  id: mine,
+  title: name,
+  subject: z.string(),
+  topic: z.string(),
+  body: z.string().trim().min(1).max(500000),
+  summary: z.string().max(12000),
+  ids: z.array(z.string()),
+})
+export type Lecture = z.infer<typeof lectureSchema>
 const personalSchema = z.object({
   version: z.literal(1),
   revision: z.int().nonnegative(),
   subjects: z.array(personalSubject),
   topics: z.array(personalTopic),
   questions: z.array(personalQuestion),
+  lectures: z.array(lectureSchema).default([]),
   collections: z.array(collection).default([]),
   deleted: z.array(mine),
   history: z.array(z.object({ until: z.number(), question: personalQuestion })),
@@ -43,6 +54,7 @@ export const blankPersonal = (): Personal => ({
   subjects: [],
   topics: [],
   questions: [],
+  lectures: [],
   collections: [],
   deleted: [],
   history: [],
@@ -68,10 +80,12 @@ export function combine(original: { subjects: Subject[]; questions: Question[] }
     ...all.map((s) => s.id),
     ...all.flatMap((s) => s.topics.map((t) => t.id)),
     ...every.map((q) => q.id),
+    ...p.lectures.map((l) => l.id),
     ...p.collections.map((c) => c.id),
   ]
   const memberSubject = new Map(every.map((q) => [q.id, owners.get(q.topic)?.id]))
   if (
+    p.lectures.some((l) => owners.get(l.topic)?.id !== l.subject) ||
     p.collections.some((c) =>
       c.ids.some((id) => memberSubject.has(id) && memberSubject.get(id) !== c.subject),
     ) ||

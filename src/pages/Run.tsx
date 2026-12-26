@@ -172,6 +172,7 @@ export function Run({ s, focus, toggleFocus }: { s: Session; focus: boolean; tog
       const target = e.target as HTMLElement
       if (
         confirm ||
+        document.querySelector('dialog[open]') ||
         e.altKey ||
         e.ctrlKey ||
         e.metaKey ||

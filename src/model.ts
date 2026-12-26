@@ -1,3 +1,4 @@
+import type { Reading } from './course'
 import { scopeSchema } from './data/sources'
 import { z } from 'zod'
 import { blankAgenda, type Agenda } from './planner'
@@ -110,6 +111,7 @@ export const defaults = preferences.parse({
   auto: false,
 })
 export type Store = {
+  readings: Record<string, Reading>
   agenda: Agenda
   version: 1
   settings: typeof defaults
@@ -120,6 +122,7 @@ export type Store = {
   collapsed: boolean
 }
 export const empty = (): Store => ({
+  readings: {},
   agenda: blankAgenda(),
   version: 1,
   settings: defaults,

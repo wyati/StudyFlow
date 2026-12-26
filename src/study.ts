@@ -10,7 +10,7 @@ export const strategies = {
 export const practical = (q: Question) =>
   q.origin?.kind === 'exercise' || ['java', 'output', 'gaps', 'order', 'match'].includes(q.type)
 
-export function rank(pool: Question[], progress: Progress) {
+export function rank(pool: Question[], progress: Progress, bonus?: (q: Question) => number) {
   const topics = new Map<string, { tried: number; known: number }>()
   for (const q of pool) {
     const p = progress(q)
@@ -29,6 +29,7 @@ export function rank(pool: Question[], progress: Progress) {
     const score =
       (p.error ? 80 : p.overdue ? 50 : p.learned ? -30 : 0) +
       p.priority +
+      (bonus?.(q) ?? 0) +
       12 * (1 - ratio) -
       4 * Math.abs(level - target)
     return { q, score }
@@ -58,8 +59,13 @@ export function intensive(pool: Question[], cost: (q: Question) => number, minut
 }
 
 // Leave room for harder questions as the student progresses through a new topic.
-export function adaptive(pool: Question[], progress: Progress, count: number) {
-  const ranked = rank(pool, progress)
+export function adaptive(
+  pool: Question[],
+  progress: Progress,
+  count: number,
+  bonus?: (q: Question) => number,
+) {
+  const ranked = rank(pool, progress, bonus)
   const priority = ranked.filter((q) => progress(q).error || progress(q).overdue)
   if (priority.length >= count) return ranked.slice(0, count)
   const remaining = ranked.slice(priority.length)

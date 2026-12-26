@@ -1,3 +1,4 @@
+import { readingsSchema } from './course'
 import { z } from 'zod'
 import { agendaSchema } from './planner'
 import { variantFor } from './variants'
@@ -42,6 +43,7 @@ export function restore(raw: string | null, known: Set<string>, questions?: Reco
       ),
     }
   }
+  state.readings = readingsSchema.safeParse(record.readings).data ?? {}
   state.settings = preferences.safeParse(record.settings).data || state.settings
   state.collapsed = record.collapsed === true
   const rows = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])

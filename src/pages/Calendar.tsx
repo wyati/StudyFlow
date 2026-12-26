@@ -1,3 +1,4 @@
+import { TheoryLinks } from '../course/Links'
 import { useState } from 'react'
 import {
   CalendarDays,
@@ -145,12 +146,16 @@ export function TodayPlan() {
         ) : (
           !due.length && <p>{next ? 'Ближайшее занятие — ' + shortDate(next.date) : 'Сегодня нет занятий'}</p>
         )}
+        {slots.some((s) => findPlan(a, s).subject === 'oop-java') && (
+          <p className="small">В новых планах заложено по 5 минут на чтение каждого нового урока ООП.</p>
+        )}
         {!!overdue.length && (
           <button className="orange" onClick={() => go('calendar')}>
             Есть пропуски. Посмотреть варианты переноса →
           </button>
         )}
       </div>
+      <TheoryLinks ids={pending} />
       {!!slots.length && <Launch ids={pending} date={today} />}
     </section>
   )
@@ -275,6 +280,7 @@ function Day({ date, add }: { date: string; add: () => void }) {
               {title(p)} {s.review && '· Повторение'}
             </h3>
             <p>{names(s)}</p>
+            <TheoryLinks ids={s.ids} brief={s.review} />
             <Bar n={percent(state.answered, s.ids.length)} />
             <p>
               Ответов {state.answered} из {s.ids.length} · ≈ {s.minutes} мин

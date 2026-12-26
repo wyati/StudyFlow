@@ -1,3 +1,6 @@
+import { lazy, Suspense } from 'react'
+import { linksFor } from '../course/Links'
+const Help = lazy(() => import('../course/Reader').then((m) => ({ default: m.Help })))
 import { Check, X } from 'lucide-react'
 import type { Question } from '../data/schema'
 import { choices, points, done, titles, type Answer, type Grade } from '../model'
@@ -148,6 +151,11 @@ export function Feedback({ q, a, grade }: { q: Question; a: Answer; grade?: (g: 
         </>
       )}
       <Solution q={q} />
+      {!!linksFor(q).length && (
+        <Suspense fallback={<p>Загрузка теории…</p>}>
+          <Help q={q} />
+        </Suspense>
+      )}
       {grade && (
         <div className="wrap">
           {(['correct', 'partial', 'wrong'] as const).map((g) => (

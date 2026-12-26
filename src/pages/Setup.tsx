@@ -1,3 +1,4 @@
+import { TheoryLinks, readingPriority } from '../course/Links'
 import { useState } from 'react'
 import { Check, ChevronDown, Play } from 'lucide-react'
 import { bank, byId, inTopic, subjects } from '../data/catalog'
@@ -15,7 +16,7 @@ function toggle<T>(arr: T[], v: T) {
   return arr.includes(v) ? arr.filter((t) => t !== v) : [...arr, v]
 }
 export function Configure({ initial, close }: { initial: Setup; close: () => void }) {
-  const { data, start, progress } = useApp()
+  const { data, start, progress, go } = useApp()
   const prev = initial.previous?.recipe
   const [subject, select] = useState(subjects.find((s) => s.id === initial.subject)?.id || subjects[0].id),
     [mode, choose] = useState(initial.mode)
@@ -99,7 +100,7 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
         : plan
           ? plan.items
           : strategy === 'adaptive'
-            ? adaptive(shuffled(valid), progress, limit)
+            ? adaptive(shuffled(valid), progress, limit, (q) => readingPriority(q, data))
             : shuffled(valid, isExam || (practice && random) || (mode === 'cards' && random))
     if (mode === 'errors' || ((practice || mode === 'cards') && weak))
       pool.sort((a, b) => progress(b).priority - progress(a).priority)
@@ -189,6 +190,17 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
             </option>
           ))}
       </select>
+      {subject === 'oop-java' && mode === 'learn' && !initial.ids && (
+        <button
+          className="link"
+          onClick={() => {
+            close()
+            go('course/oop-java')
+          }}
+        >
+          Сначала разобрать теорию · Курс ООП →
+        </button>
+      )}
       {strategy === 'adaptive' && (
         <p>
           Сначала разберём ошибки и темы, которые пора повторить. После каждого ответа порядок следующих
@@ -307,6 +319,7 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
           </p>
           {plan && limit > 0 ? (
             <div className="settings-box">
+              <TheoryLinks ids={plan.items.map((q) => q.id)} brief />
               <strong>
                 Тренировка ≈ {plan.minutes} мин · Контроль {plan.control} мин
               </strong>

@@ -1,3 +1,4 @@
+import { readingsSchema } from '../course'
 import { z } from 'zod'
 import { combine, type Personal } from '../data/personal'
 import { limits, type Subject, type Question } from '../data/schema'
@@ -15,6 +16,7 @@ const storeSchema = z.object({
   version: z.literal(1),
   settings: preferences,
   collapsed: z.boolean(),
+  readings: readingsSchema.default({}),
   sessions: z.array(sessionSchema),
   events: z.array(eventSchema),
   favorites: z.array(z.string()),
@@ -196,6 +198,7 @@ export function planRestore(local: State, backup: Backup, base: Base, replace = 
           'Вопрос',
           (q) => q.prompt.slice(0, 90) + ' (' + JSON.stringify(q.answer).slice(0, 40) + ')',
         ),
+        lectures: join(p.lectures, l.lectures, 'Лекция', (x) => x.title),
         collections: join(p.collections, l.collections, 'Подборка', (c) => c.title + ' · ' + c.ids.length),
         history: [],
         deleted: [],
@@ -203,7 +206,7 @@ export function planRestore(local: State, backup: Backup, base: Base, replace = 
     : structuredClone(p)
   if (l) {
     const ids = (v: Personal) =>
-      new Set([...v.subjects, ...v.topics, ...v.questions, ...v.collections].map((x) => x.id))
+      new Set([...v.subjects, ...v.topics, ...v.questions, ...v.collections, ...v.lectures].map((x) => x.id))
     const current = ids(p),
       file = ids(l)
     const left = new Set(p.deleted),
@@ -212,7 +215,13 @@ export function planRestore(local: State, backup: Backup, base: Base, replace = 
       if (current.has(id) && file.has(id) && left.has(id) !== right.has(id))
         conflicts.push(
           'Корзина · ' +
-            [...library.subjects, ...library.topics, ...library.questions, ...library.collections]
+            [
+              ...library.subjects,
+              ...library.topics,
+              ...library.questions,
+              ...library.collections,
+              ...library.lectures,
+            ]
               .map((x) => (x.id === id ? ('title' in x ? x.title : x.prompt) : ''))
               .find(Boolean),
         )
@@ -283,8 +292,34 @@ export function planRestore(local: State, backup: Backup, base: Base, replace = 
     for (const id of Object.keys(f.exams))
       if (d.exams[id] && !same(d.exams[id], f.exams[id]))
         conflicts.push('Отличаются параметры экзамена · ' + id)
+    const readings = { ...d.readings }
+    for (const [id, r] of Object.entries(f.readings)) {
+      const prev = d.readings[id]
+      if (!prev) {
+        readings[id] = r
+        continue
+      }
+      const latest = preferFile || r.updated > prev.updated ? r : prev
+      const marks = [
+        ...new Map(
+          [...prev.marks, ...r.marks].map((m) => [JSON.stringify([m.part, m.offset, m.text]), m]),
+        ).values(),
+      ]
+      readings[id] = {
+        ...latest,
+        read: prev.read || r.read,
+        marks,
+        results: Object.fromEntries(
+          [...new Set([...Object.keys(prev.results), ...Object.keys(r.results)])].map((k) => [
+            k,
+            !!(prev.results[k] || r.results[k]),
+          ]),
+        ),
+      }
+    }
     data = {
       ...d,
+      readings,
       settings: takeSettings ? f.settings : d.settings,
       collapsed: takeSettings ? f.collapsed : d.collapsed,
       sessions: [...sessions.values()].sort((a, b) => b.start - a.start),

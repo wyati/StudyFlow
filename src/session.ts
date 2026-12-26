@@ -1,3 +1,4 @@
+import { initial } from './course'
 import { rank } from './study'
 import { aggregate } from './progress'
 import { byId, owner } from './data/catalog'
@@ -151,9 +152,19 @@ export function modify(
   return data
 }
 export function resetSubject(data: Store, subject: string) {
-  if (!subject) return { ...data, events: [], sessions: [] }
+  const readings = Object.fromEntries(
+    Object.entries(data.readings).flatMap(([id, r]) =>
+      subject && r.subject !== subject
+        ? [[id, r]]
+        : r.marks.length
+          ? [[id, { ...initial(r.subject), marks: r.marks }]]
+          : [],
+    ),
+  )
+  if (!subject) return { ...data, readings, events: [], sessions: [] }
   return {
     ...data,
+    readings,
     events: data.events.filter((e) => e.subject !== subject),
     sessions: data.sessions.flatMap((s) => {
       const ids = s.ids.filter((id) => owner(byId[id]).id !== subject)

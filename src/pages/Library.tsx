@@ -13,6 +13,7 @@ import {
 import { useApp, subjectPath } from '../context'
 import { date } from '../model'
 import { labels } from '../data/schema'
+import { SavedLinks } from '../course/Links'
 import { Empty, Favorite, Header, Media, Rich } from '../ui'
 import { ContextOptions, Solution } from '../questions/Feedback'
 import { SourcePicker } from './Sources'
@@ -132,6 +133,7 @@ export function Library({ page, id }: { page: string; id: string }) {
           </button>
         )}
       </Header>
+      {fav && <SavedLinks />}
       {!fav && !bank && (
         <p>
           {err
@@ -212,7 +214,7 @@ export function Library({ page, id }: { page: string; id: string }) {
               available.length || scope.kind !== 'all'
                 ? 'Ничего не найдено'
                 : fav
-                  ? 'В избранном пока пусто'
+                  ? 'В избранном пока нет вопросов'
                   : err
                     ? 'Вопросов с ошибками пока нет'
                     : 'Пока нечего повторять'

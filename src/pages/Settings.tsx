@@ -19,7 +19,7 @@ export function Settings() {
   return (
     <div className="page">
       <Header title="Настройки">
-        <span className="small">StudyFlow 2.5.0</span>
+        <span className="small">StudyFlow 2.6.0</span>
       </Header>
       <div className="wrap">
         <News manual />
