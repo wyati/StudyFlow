@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Modal } from './ui'
 import { key } from './storage'
-const version = 'studyflow:news:2.7'
+const version = 'studyflow:news:2.7:2'
 export function News({ manual = false }: { manual?: boolean }) {
   const [visible, set] = useState(() => {
     if (manual) return false
