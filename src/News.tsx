@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Modal } from './ui'
 import { key } from './storage'
-const version = 'studyflow:news:2.7:2'
+const version = 'studyflow:news:2.7:3'
 export function News({ manual = false }: { manual?: boolean }) {
   const [visible, set] = useState(() => {
     if (manual) return false
@@ -29,11 +29,13 @@ export function News({ manual = false }: { manual?: boolean }) {
       )}
       {visible && (
         <Modal title="Что нового в StudyFlow 2.7" close={close}>
-          <strong>Подготовка к зачётам и тестам</strong>
+          <strong>Теперь в StudyFlow можно изучать предмет</strong>
           <p>
-            Теперь в ООП и веб-дизайне можно начать с любой темы. Выберите краткую или подробную теорию
-            и разберите примеры по шагам. На каждом шаге есть объяснение, что изменилось и почему.
+            Раньше в StudyFlow вы отвечали на вопросы и проверяли свои знания. Теперь можно открыть
+            незнакомую тему, прочитать объяснение и шаг за шагом разобрать примеры. Когда будете готовы,
+            переходите к заданиям.
           </p>
+          <p>На главной выберите ООП или веб-дизайн и нажмите «Все уроки».</p>
           <strong>Практика с подсказками</strong>
           <p>
             В каждом уроке четыре задания с разбором ответов. На телефоне их можно пройти без клавиатуры.
