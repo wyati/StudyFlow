@@ -2,7 +2,17 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { readCatalog } from '../src/data/schema'
-import { initial, lessons, scoreReading, theoryBudget } from '../src/course'
+import webContent from '../src/course/web.json'
+import {
+  allLessons,
+  lessonFor,
+  webLessons,
+  courses,
+  initial,
+  lessons,
+  scoreReading,
+  theoryBudget,
+} from '../src/course'
 import content from '../src/course/content.json'
 import { empty } from '../src/model'
 import { blankPersonal } from '../src/data/personal'
@@ -80,4 +90,49 @@ test('Лекции, достижения и выделения восстана�
   assert.deepEqual(record.marks, marks)
   assert.equal(record.step, 3)
   assert.equal(scoreReading(record).done, true)
+})
+
+const web = readCatalog({ version: 1, subjects: ['web-design'] }, (p) =>
+  JSON.parse(readFileSync('src/data/subjects/' + p, 'utf8')),
+)
+test('Курсы имеют отдельные записи прогресса и полностью покрывают банк веб-дизайна', () => {
+  assert.equal(webLessons.length, 20)
+  assert.equal(new Set(allLessons.map((l) => l.id)).size, allLessons.length)
+  for (const course of courses) {
+    assert.deepEqual(
+      course.groups.flatMap(([, a, b]) => course.lessons.slice(a, b)),
+      course.lessons,
+    )
+  }
+  for (const q of web.questions) {
+    assert.equal(lessonFor(q)?.id, q.topic)
+    assert.equal(lessonFor(q)?.subject, 'web-design')
+  }
+  const data = empty()
+  data.readings.objects = { ...initial('oop-java'), read: true }
+  assert.equal(theoryBudget(data, web.questions).size, webLessons.length)
+  data.readings[webLessons[0].id] = { ...initial('web-design'), read: true }
+  assert.equal(theoryBudget(data, web.questions).size, webLessons.length - 1)
+})
+test('Каждая тема HTML и CSS содержит два пошаговых примера и четыре задания с выбором', () => {
+  assert.deepEqual(
+    webContent.map((c) => c.id),
+    webLessons.map((l) => l.id),
+  )
+  for (const c of webContent) {
+    assert.ok(c.brief && c.why && c.how && c.trap)
+    assert.equal(c.demos.length, 2)
+    for (const d of c.demos) {
+      assert.equal(d.lines.length, 3)
+      assert.ok(d.lines.every((line) => line.length === 3 && line.every(Boolean)))
+    }
+    assert.equal(c.exercises.length, 4)
+    for (const [i, q] of c.exercises.entries()) {
+      assert.equal(q.options.length, 4)
+      assert.equal(new Set(q.options).size, 4)
+      assert.ok(q.options[q.correct] && q.explain && q.label)
+      assert.equal(!!q.code.includes('___'), i === 1 || i === 2)
+      if (q.code) assert.ok(q.tip)
+    }
+  }
 })

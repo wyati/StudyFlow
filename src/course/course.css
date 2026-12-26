@@ -13,6 +13,80 @@
   overflow-wrap: anywhere;
   tab-size: 3;
 }
+.web-preview {
+  border-radius: 14px;
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  background: var(--bg);
+}
+.web-preview > .between {
+  padding: 7px 14px;
+  font-weight: 600;
+}
+.web-paper {
+  background:
+    radial-gradient(#d7e1ef 0.8px, transparent 1px) 0 0/14px 14px,
+    #f6f9ff;
+  color: #182f4b;
+  min-height: 144px;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font:
+    15px/1.45 system-ui,
+    sans-serif;
+  isolation: isolate;
+}
+.web-paper table {
+  border-collapse: collapse;
+  background: white;
+}
+.web-paper :is(th, td) {
+  border: 1px solid #8094aa;
+  padding: 5px 16px;
+  text-align: center;
+  color: #182f4b;
+}
+.web-paper th {
+  background: #d5e5f7;
+}
+.web-paper .web-initial {
+  font-size: 24px;
+}
+.web-initial.letter::first-letter {
+  color: purple;
+}
+.web-initial.line::first-line {
+  font-style: italic;
+}
+.web-select {
+  display: grid;
+  gap: 3px;
+  width: 100%;
+  max-width: 330px;
+  font-size: 13px;
+}
+.web-select > div {
+  border-radius: 8px;
+  padding: 4px;
+}
+.web-select code,
+.web-paper code {
+  font: 13px/1.35 monospace;
+  color: inherit;
+  background: transparent;
+  padding: 0;
+  overflow-wrap: anywhere;
+}
+.web-select b {
+  margin-left: auto;
+}
+.reader,
+.step-explain,
+.trace .code-trace {
+  overflow-wrap: anywhere;
+}
 .reader label {
   display: grid;
   gap: 7px;

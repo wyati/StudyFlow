@@ -4,9 +4,9 @@ import { bank, commit, personal, subjects, unavailable } from '../data/catalog'
 import { personalId, type Lecture } from '../data/personal'
 import { useApp } from '../context'
 import { Bar, Header, Modal } from '../ui'
-import { lessons, scoreReading } from './index'
+import { courseFor, scoreReading } from './index'
 import { personalLessons } from './Links'
-import { Reader, Sheet, LectureBody, useReading, Markable } from './Reader'
+import { Reader, Sheet, WebSheet, LectureBody, useReading, Markable } from './Reader'
 import { checkpoint } from '../backup/device'
 import type { Subject } from '../data/schema'
 function exportFile(item: Lecture) {
@@ -312,18 +312,20 @@ function PersonalReader({ item: l, part }: { item: Lecture; part?: string }) {
   )
 }
 export default function Course({ path }: { path: string }) {
-  const { data, go } = useApp()
+  const { data, go, setup } = useApp()
   const [, subject = 'oop-java', id, action, part] = path.split('/')
   const s = subjects.find((s) => s.id === subject)
   if (!s) return <Header title="Предмет недоступен" back="subjects" />
   const own = personalLessons(subject),
-    oop = subject === 'oop-java'
-  const l = oop ? lessons.find((x) => x.id === id) : undefined
+    course = courseFor(subject),
+    lessons = course?.lessons ?? [],
+    web = subject === 'web-design'
+  const l = lessons.find((x) => x.id === id)
   const item = own.find((x) => x.id === id)
   if (id === 'edit' && s.topics.length) return <Edit s={s} original={own.find((x) => x.id === action)} />
   if (item) return <PersonalReader item={item} part={part} />
   if (l) return <Reader lesson={l} action={action} part={part} />
-  if (oop && id === 'sheet') return <Sheet />
+  if (course && id === 'sheet') return web ? <WebSheet /> : <Sheet />
   const done = lessons.filter((l) => scoreReading(data.readings[l.id]).done).length
   const recent = lessons
     .filter((l) => data.readings[l.id])
@@ -334,14 +336,17 @@ export default function Course({ path }: { path: string }) {
       : lessons.find((l) => !scoreReading(data.readings[l.id]).done)
   return (
     <div className="page reader">
-      <Header title={oop ? 'Курс ООП на Java' : 'Мои лекции'} back={'subject/' + subject}>
-        {oop && (
-          <button className="secondary" onClick={() => go('course/oop-java/sheet')}>
-            Шпаргалка к зачёту
+      <Header
+        title={course ? (web ? 'Курс веб-дизайна' : 'Курс ООП на Java') : 'Мои лекции'}
+        back={'subject/' + subject}
+      >
+        {course && (
+          <button className="secondary" onClick={() => go('course/' + subject + '/sheet')}>
+            {course.sheet}
           </button>
         )}
       </Header>
-      {oop && (
+      {course && (
         <>
           <section className="panel pad stack study-card">
             <div className="between wrap">
@@ -352,59 +357,71 @@ export default function Course({ path }: { path: string }) {
             </div>
             <Bar n={Math.round((100 * done) / lessons.length)} />
             <p>
-              Примеры на Java 17. Выбирайте любую тему. Для освоения урока отметьте чтение и выполните четыре
-              задания.
+              {web
+                ? 'HTML и CSS по лекциям. На каждом шаге видно, как меняется пример.'
+                : 'Примеры на Java 17.'}{' '}
+              Выбирайте любую тему. Для освоения урока отметьте чтение и выполните четыре задания.
             </p>
             {resume && (
-              <button className="primary" onClick={() => go('course/oop-java/' + resume.id)}>
+              <button className="primary" onClick={() => go('course/' + subject + '/' + resume.id)}>
                 <BookOpen size={17} />
                 {recent ? 'Продолжить' : 'Начать'} · {resume.title}
               </button>
             )}
+            {web && (
+              <button
+                className="secondary"
+                onClick={() => setup({ subject, mode: 'exam', scope: { kind: 'base' } })}
+              >
+                Пробный тест по всем темам
+              </button>
+            )}
           </section>
-          {['Объекты и наследование', 'Полиморфизм и абстракция', 'Организация кода', 'Строки и буферы'].map(
-            (title, i) => (
-              <section className="stack" key={title}>
-                <h3>{title}</h3>
-                <div className="panel divided">
-                  {lessons.slice([0, 5, 9, 10][i], [5, 9, 10, 14][i]).map((l) => {
-                    const r = data.readings[l.id],
-                      v = scoreReading(r)
-                    return (
-                      <button key={l.id} className="history" onClick={() => go('course/oop-java/' + l.id)}>
-                        <span className="key">
-                          {v.done ? <CheckCircle2 className="green" size={18} /> : lessons.indexOf(l) + 1}
-                        </span>
-                        <div className="mr-auto">
-                          <strong>{l.title}</strong>
-                          <p>
-                            {v.done
-                              ? 'Освоено'
-                              : r
-                                ? (v.read ? 'Прочитано' : 'В процессе') +
-                                  ' · Понимание ' +
-                                  v.quiz +
-                                  '/2 · Практика ' +
-                                  v.practice +
-                                  '/2'
-                                : l.id === 'interfaces'
-                                  ? 'Дополнение к программе'
-                                  : 'Теория · Разбор · Практика'}
-                          </p>
-                        </div>
-                        <ChevronRight size={17} />
-                      </button>
-                    )
-                  })}
-                </div>
-              </section>
-            ),
-          )}
+          {course.groups.map(([title, first, end]) => (
+            <section className="stack" key={title}>
+              <h3>{title}</h3>
+              <div className="panel divided">
+                {lessons.slice(first, end).map((l) => {
+                  const r = data.readings[l.id],
+                    v = scoreReading(r)
+                  return (
+                    <button
+                      key={l.id}
+                      className="history"
+                      onClick={() => go('course/' + subject + '/' + l.id)}
+                    >
+                      <span className="key">
+                        {v.done ? <CheckCircle2 className="green" size={18} /> : lessons.indexOf(l) + 1}
+                      </span>
+                      <div className="mr-auto">
+                        <strong>{l.title}</strong>
+                        <p>
+                          {v.done
+                            ? 'Освоено'
+                            : r
+                              ? (v.read ? 'Прочитано' : 'В процессе') +
+                                ' · Понимание ' +
+                                v.quiz +
+                                '/2 · Практика ' +
+                                v.practice +
+                                '/2'
+                              : l.id === 'interfaces'
+                                ? 'Дополнение к программе'
+                                : 'Теория · Разбор · Практика'}
+                        </p>
+                      </div>
+                      <ChevronRight size={17} />
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+          ))}
         </>
       )}
       <section className="panel pad stack">
         <div className="between wrap">
-          <h2>{oop ? 'Мои лекции' : s.title}</h2>
+          <h2>{course ? 'Мои лекции' : s.title}</h2>
           <button
             className="secondary"
             onClick={() => go(s.topics.length ? 'course/' + s.id + '/edit' : 'materials/' + s.id)}

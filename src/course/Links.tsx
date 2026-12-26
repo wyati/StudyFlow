@@ -2,7 +2,7 @@ import { lazy, Suspense, useState } from 'react'
 import { BookOpen, ChevronRight } from 'lucide-react'
 import { useApp } from '../context'
 import { personal, byId, subjects } from '../data/catalog'
-import { lessons, lessonFor, scoreReading } from './index'
+import { courseFor, allLessons, lessonFor, scoreReading } from './index'
 import type { Question } from '../data/schema'
 import type { Store } from '../model'
 import { Bar } from '../ui'
@@ -14,10 +14,51 @@ export function personalLessons(subject?: string) {
       subjects.some((s) => s.id === l.subject && s.topics.some((t) => t.id === l.topic)),
   )
 }
-export function CourseCard({ subject = 'oop-java', stats = false }: { subject?: string; stats?: boolean }) {
+export function CoursePicker({ ids }: { ids: string[] }) {
+  const { data } = useApp()
+  const available = ids.filter((id) => courseFor(id))
+  const [selected, select] = useState('')
+  const last = Object.values(data.readings)
+    .filter((r) => available.includes(r.subject))
+    .sort((a, b) => b.updated - a.updated)[0]
+  const active = available.includes(selected) ? selected : (last?.subject ?? available[0])
+  if (!active) return null
+  return (
+    <CourseCard
+      subject={active}
+      picker={
+        available.length > 1 && (
+          <div className="wrap">
+            {available.map((s) => (
+              <button
+                key={s}
+                onClick={() => select(s)}
+                aria-pressed={s === active}
+                className={'chip ' + (s === active ? 'selected' : '')}
+              >
+                {courseFor(s)?.title}
+              </button>
+            ))}
+          </div>
+        )
+      }
+    />
+  )
+}
+export function CourseCard({
+  subject = 'oop-java',
+  stats = false,
+  picker,
+}: {
+  subject?: string
+  stats?: boolean
+  picker?: React.ReactNode
+}) {
   const { data, go } = useApp()
   const mine = personalLessons(subject)
-  const list = subject === 'oop-java' ? [...lessons, ...mine] : mine
+  const course = courseFor(subject)
+  const lessons = course?.lessons ?? []
+  const list = [...lessons, ...mine]
   if (!list.length) return null
   const read = list.filter((l) => data.readings[l.id]?.read).length
   const recent = list
@@ -26,9 +67,10 @@ export function CourseCard({ subject = 'oop-java', stats = false }: { subject?: 
   const all = lessons.map((l) => scoreReading(data.readings[l.id]))
   return (
     <section className="panel pad stack study-card">
+      {picker}
       <div className="between wrap">
         <div>
-          <p>{subject === 'oop-java' ? 'ООП на Java · Курс' : 'Мои лекции'}</p>
+          <p>{course ? course.title + ' · Курс' : 'Мои лекции'}</p>
           <h2>{stats ? 'Прогресс обучения' : recent ? 'Продолжить изучение' : 'Начать изучение'}</h2>
         </div>
         <button className="link" onClick={() => go('course/' + subject)}>
@@ -40,7 +82,7 @@ export function CourseCard({ subject = 'oop-java', stats = false }: { subject?: 
         <span>
           Прочитано {read} из {list.length}
         </span>
-        {subject === 'oop-java' && (
+        {course && (
           <>
             <span>
               Понимание · {all.reduce((a, r) => a + r.quiz, 0)} из {lessons.length * 2}
@@ -57,9 +99,9 @@ export function CourseCard({ subject = 'oop-java', stats = false }: { subject?: 
             <BookOpen size={18} />
             {(recent ?? list[0]).title}
           </button>
-          {subject === 'oop-java' && (
-            <button className="secondary" onClick={() => go('course/oop-java/sheet')}>
-              Шпаргалка к зачёту
+          {course && (
+            <button className="secondary" onClick={() => go('course/' + subject + '/sheet')}>
+              {course.sheet}
             </button>
           )}
         </div>
@@ -78,10 +120,10 @@ export function linksFor(q: Question) {
   const own = personalLessons().filter(
     (item) => item.ids.includes(q.id) || (!item.ids.length && item.topic === q.topic),
   )
-  return [...(l ? [{ ...l, subject: 'oop-java' }] : []), ...own]
+  return [...(l ? [l] : []), ...own]
 }
 const Brief = lazy(async () => {
-  const { default: content } = await import('./content.json')
+  const { default: content } = await import('./chapters')
   return {
     default: ({ id }: { id: string }) => {
       const own = personalLessons().find((l) => l.id === id)
@@ -133,7 +175,7 @@ export function TheoryLinks({ ids, brief = false }: { ids: string[]; brief?: boo
 }
 export function SavedLinks() {
   const { data, go } = useApp()
-  const list = [...lessons.map((l) => ({ ...l, subject: 'oop-java' })), ...personalLessons()]
+  const list = [...allLessons, ...personalLessons()]
   const marks = list.flatMap((l) => (data.readings[l.id]?.marks || []).map((m) => ({ l, m })))
   if (!marks.length) return null
   return (

@@ -1,3 +1,5 @@
+import webSubject from '../data/subjects/web-design/subject.json'
+import webBank from '../data/subjects/web-design/questions.json'
 import { z } from 'zod'
 import type { Question } from '../data/schema'
 import type { Store } from '../model'
@@ -40,9 +42,45 @@ export const lessons = [
 ].map(([id, title, list]) => ({
   id,
   title,
+  subject: 'oop-java',
   ids: list ? list.split(' ').map((k) => (/^9-|^1[01]-/.test(k) ? 'lab-' : 'oop-') + k) : [],
 }))
-const lookup = new Map(lessons.flatMap((l) => l.ids.map((id) => [id, l] as const)))
+export const webLessons = webSubject.topics.map(({ id, title }) => ({
+  id,
+  title,
+  subject: webSubject.id,
+  ids: webBank.questions.filter((q) => q.topic === id).map((q) => q.id),
+}))
+export const allLessons = [...lessons, ...webLessons]
+export const courses = [
+  {
+    subject: 'oop-java',
+    title: 'ООП на Java',
+    sheet: 'Шпаргалка к зачёту',
+    lessons,
+    groups: [
+      ['Объекты и наследование', 0, 5],
+      ['Полиморфизм и абстракция', 5, 9],
+      ['Организация кода', 9, 10],
+      ['Строки и буферы', 10, 14],
+    ] as const,
+  },
+  {
+    subject: webSubject.id,
+    title: webSubject.title,
+    sheet: 'Шпаргалка к тесту',
+    lessons: webLessons,
+    groups: [
+      ['Разметка HTML', 0, 4],
+      ['Правила и селекторы CSS', 4, 10],
+      ['Текст и курсоры', 10, 12],
+      ['Размеры и раскладка', 12, 17],
+      ['Цвет и фон', 17, 20],
+    ] as const,
+  },
+]
+export const courseFor = (subject: string) => courses.find((c) => c.subject === subject)
+const lookup = new Map(allLessons.flatMap((l) => l.ids.map((id) => [id, l] as const)))
 export const lessonFor = (q: Question) => lookup.get(q.id)
 export function scoreReading(r?: Reading) {
   const v = r?.results ?? {}

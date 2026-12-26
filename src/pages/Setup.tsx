@@ -1,3 +1,4 @@
+import { courseFor } from '../course'
 import { TheoryLinks, readingPriority } from '../course/Links'
 import { useState } from 'react'
 import { Check, ChevronDown, Play } from 'lucide-react'
@@ -190,15 +191,15 @@ export function Configure({ initial, close }: { initial: Setup; close: () => voi
             </option>
           ))}
       </select>
-      {subject === 'oop-java' && mode === 'learn' && !initial.ids && (
+      {courseFor(subject) && mode === 'learn' && !initial.ids && (
         <button
           className="link"
           onClick={() => {
             close()
-            go('course/oop-java')
+            go('course/' + subject)
           }}
         >
-          Сначала разобрать теорию · Курс ООП →
+          Сначала разобрать теорию · {courseFor(subject)?.title} →
         </button>
       )}
       {strategy === 'adaptive' && (

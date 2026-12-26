@@ -4,9 +4,10 @@ import { shuffled } from '../model'
 import { useApp } from '../context'
 import { byId, questions } from '../data/catalog'
 import { Bar, Header, Modal, Rich } from '../ui'
-import { initial, lessons, scoreReading, type Reading } from './index'
+import { courseFor, webLessons, initial, lessons, scoreReading, type Reading } from './index'
 import { linksFor, personalLessons } from './Links'
-import content from './content.json'
+import content from './chapters'
+import { WebPreview } from './WebPreview'
 import type { Question } from '../data/schema'
 import type { Lecture } from '../data/personal'
 import './course.css'
@@ -133,6 +134,7 @@ function Trace({ chapter: c }: { chapter: Chapter }) {
           </button>
         ))}
       </div>
+      {c.id.startsWith('web-') && <WebPreview id={c.id} variant={variant} step={step} />}
       <div className="step-explain" aria-live="polite">
         <div className="wrap">
           {line[2].split(' → ').map((v, i) => (
@@ -181,7 +183,8 @@ function Challenge({
   const { data } = useApp()
   const q = chapter.exercises[index],
     k = checks[index]
-  const [manual, type] = useState(!data.settings.noCode && !matchMedia('(max-width: 760px)').matches)
+  const web = chapter.id.startsWith('web-')
+  const [manual, type] = useState(!web && !data.settings.noCode && !matchMedia('(max-width: 760px)').matches)
   const [input, write] = useState(''),
     [selection, pick] = useState(-1),
     [tip, hint] = useState(false),
@@ -202,7 +205,14 @@ function Challenge({
         .match(/"(?:[^"\\]|\\.)*"|[\w$]+|==|!=|[^\s]/g),
     )
   function check() {
-    const ok = entry ? compact(input) === compact(expected) : selection === q.correct
+    const ok = entry
+      ? web
+        ? input
+            .trim()
+            .toLowerCase()
+            .replace(/^<([a-z]+)>$/, '$1') === expected.toLowerCase()
+        : compact(input) === compact(expected)
+      : selection === q.correct
     show(ok)
     patch({ results: { ...record.results, [k]: ok } })
   }
@@ -226,9 +236,11 @@ function Challenge({
       <div>{q.label}</div>
       {q.code && (
         <>
-          <pre>{q.code.replace('___', entry ? input || '___' : q.options[selection] || '___')}</pre>
+          <pre>
+            {q.code.replaceAll('___', () => (entry ? input || '___' : q.options[selection] || '___'))}
+          </pre>
           <div className="wrap">
-            {['Выбрать код', 'Вписать код'].map((name, i) => (
+            {(web ? ['Выбрать ответ', 'Вписать ответ'] : ['Выбрать код', 'Вписать код']).map((name, i) => (
               <button
                 key={i}
                 className={'chip ' + (manual === !!i ? 'selected' : '')}
@@ -247,7 +259,7 @@ function Challenge({
       {entry ? (
         <>
           <input
-            aria-label="Код вместо пропуска"
+            aria-label={web ? 'Ответ вместо пропуска' : 'Код вместо пропуска'}
             autoCapitalize="off"
             autoComplete="off"
             spellCheck={false}
@@ -257,7 +269,9 @@ function Challenge({
             onChange={(e) => write(e.target.value)}
           />
           <p className="small">
-            Сверяем фрагмент с образцом из урока. Другие способы решения могут отличаться.
+            {web
+              ? 'Впишите только пропущенную часть. Регистр букв не важен.'
+              : 'Сверяем фрагмент с образцом из урока. Другие способы решения могут отличаться.'}
           </p>
         </>
       ) : (
@@ -310,7 +324,11 @@ function Challenge({
 const tabs = ['Теория', 'Разбор', 'Практика', 'Проверка']
 export function Reader({ lesson: l, action, part }: { lesson: Entry; action?: string; part?: string }) {
   const { go, setup, data } = useApp()
-  const { record: r, patch } = useReading(l.id, 'oop-java')
+  const { record: r, patch } = useReading(l.id, l.subject)
+  const { subject } = l,
+    web = subject === 'web-design',
+    coursePath = 'course/' + subject,
+    lessons = courseFor(subject)!.lessons
   const c = content.find((ch) => ch.id === l.id)!
   const idx = lessons.indexOf(l),
     next = lessons[idx + 1],
@@ -334,14 +352,14 @@ export function Reader({ lesson: l, action, part }: { lesson: Entry; action?: st
   const exam = byId[l.ids.find((k) => k.endsWith('-exam')) || '']
   return (
     <div className="page reader">
-      <Header title={l.title} back="course/oop-java">
-        <button className="link" onClick={() => go('course/oop-java/sheet')}>
+      <Header title={l.title} back={coursePath}>
+        <button className="link" onClick={() => go(coursePath + '/sheet')}>
           Шпаргалка
         </button>
       </Header>
       <div className="between wrap">
         <span className="small">
-          ООП · Урок {idx + 1} из {lessons.length}
+          {web ? 'Веб-дизайн' : 'ООП'} · Урок {idx + 1} из {lessons.length}
           {l.id === 'interfaces' ? ' · Дополнение' : ''}
         </span>
         <div className="row">
@@ -402,10 +420,11 @@ export function Reader({ lesson: l, action, part }: { lesson: Entry; action?: st
         )}
         {step === 1 && (
           <>
-            <h2>Проследите выполнение</h2>
+            <h2>{web ? 'Как меняется результат' : 'Проследите выполнение'}</h2>
             <p>
-              Сравните два сценария. Нажмите на строку, чтобы увидеть её роль. Это пошаговая модель отдельных
-              фрагментов Java.
+              {web
+                ? 'Выберите пример и нажимайте на строки. Схема под кодом показывает результат выбранного шага.'
+                : 'Сравните два сценария. Нажмите на строку, чтобы увидеть её роль. Это пошаговая модель отдельных фрагментов Java.'}
             </p>
             <Trace chapter={c} />
             {quiz(0)}
@@ -443,7 +462,7 @@ export function Reader({ lesson: l, action, part }: { lesson: Entry; action?: st
               </button>
             )}
             <details>
-              <summary>Как объяснить на зачёте</summary>
+              <summary>{web ? 'Что запомнить к тесту' : 'Как объяснить на зачёте'}</summary>
               <p>{c.brief}</p>
               <p>
                 {c.exercises[3].label} {c.exercises[3].explain}
@@ -452,7 +471,7 @@ export function Reader({ lesson: l, action, part }: { lesson: Entry; action?: st
             {ids.length > 0 && (
               <button
                 className="secondary"
-                onClick={() => setup({ subject: 'oop-java', mode: 'exam', ids, source: 'Банк вопросов' })}
+                onClick={() => setup({ subject, mode: 'exam', ids, source: 'Банк вопросов' })}
               >
                 Контрольный тест · {ids.length}
               </button>
@@ -461,14 +480,14 @@ export function Reader({ lesson: l, action, part }: { lesson: Entry; action?: st
         )}
       </section>
       <div className="between wrap">
-        <button className="link" onClick={() => (step ? jump(step - 1) : go('course/oop-java'))}>
+        <button className="link" onClick={() => (step ? jump(step - 1) : go(coursePath))}>
           <ChevronLeft size={16} />
           {step ? 'Назад' : 'К карте курса'}
         </button>
         {step > 0 && (
           <button
             className="primary"
-            onClick={() => (step < 3 ? jump(step + 1) : go('course/oop-java' + (next ? '/' + next.id : '')))}
+            onClick={() => (step < 3 ? jump(step + 1) : go(coursePath + (next ? '/' + next.id : '')))}
           >
             {step < 3 ? tabs[step + 1] : next ? 'Следующий урок' : 'К карте курса'}
             <ChevronRight size={16} />
@@ -482,18 +501,85 @@ export function Reader({ lesson: l, action, part }: { lesson: Entry; action?: st
             className="primary"
             onClick={() => {
               ask(false)
-              setup({ subject: 'oop-java', mode: 'practice', ids, source: l.title })
+              setup({ subject, mode: 'practice', ids, source: l.title })
             }}
           >
             Настроить занятие
           </button>
           <p>
-            {data.settings.noCode
-              ? 'По умолчанию включён выбор кода.'
-              : 'В настройке занятия можно включить Java без ручного ввода.'}
+            {web
+              ? 'В банке есть вопросы с четырьмя вариантами и с коротким вводом. Для тренировки без клавиатуры выберите тип «Один вариант».'
+              : data.settings.noCode
+                ? 'По умолчанию включён выбор кода.'
+                : 'В настройке занятия можно включить Java без ручного ввода.'}
           </p>
         </Modal>
       )}
+    </div>
+  )
+}
+export function WebSheet() {
+  const { go, setup } = useApp()
+  const [query, filter] = useState('')
+  const result = webLessons.filter((l) => {
+    const c = content.find((c) => c.id === l.id)!
+    return [l.title, c.brief, c.trap, c.why, c.how, ...c.demos.flatMap((d) => d.lines.map(([code]) => code))]
+      .join(' ')
+      .toLowerCase()
+      .includes(query.trim().toLowerCase())
+  })
+  return (
+    <div className="page reader">
+      <Header title="Шпаргалка к тесту" back="course/web-design" />
+      <section className="panel pad stack">
+        <h2>HTML и CSS · {webLessons.length} тем</h2>
+        <p>
+          Вспомните правило, раскройте пример и проверьте, где легко ошибиться. Поиск работает и по названиям
+          свойств.
+        </p>
+        <input
+          aria-label="Поиск по шпаргалке"
+          type="search"
+          placeholder="Например, rowspan или градиенты"
+          value={query}
+          onChange={(e) => filter(e.target.value)}
+        />
+        <button
+          className="primary"
+          onClick={() => setup({ subject: 'web-design', mode: 'exam', scope: { kind: 'base' } })}
+        >
+          Пробный тест по всем темам
+        </button>
+      </section>
+      {!result.length && <p>Совпадений нет. Попробуйте другое слово.</p>}
+      {result.map((l) => {
+        const c = content.find((ch) => ch.id === l.id)!
+        return (
+          <section className="panel pad stack" key={l.id}>
+            <h2>
+              {webLessons.indexOf(l) + 1}. {l.title}
+            </h2>
+            <div>{c.brief}</div>
+            <details>
+              <summary>Примеры и частая ошибка</summary>
+              <div className="stack">
+                <p>{c.why}</p>
+                <p>{c.how}</p>
+                {c.demos.map((d) => (
+                  <div key={d.title}>
+                    <h3>{d.title}</h3>
+                    <pre>{d.lines.map(([s, , state]) => s + '  →  ' + state).join('\n')}</pre>
+                  </div>
+                ))}
+                <p className="orange">{c.trap}</p>
+              </div>
+            </details>
+            <button className="link" onClick={() => go('course/web-design/' + l.id)}>
+              Перейти к уроку →
+            </button>
+          </section>
+        )
+      })}
     </div>
   )
 }

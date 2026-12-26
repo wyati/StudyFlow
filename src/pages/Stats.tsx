@@ -5,6 +5,7 @@ import { type Session } from '../model'
 import { aggregate, stats, summary, totals } from '../progress'
 import { useApp } from '../context'
 import { Bar, Empty, Header, Rich } from '../ui'
+import { courses } from '../course'
 import { CourseCard } from '../course/Links'
 import { HistoryList, Metrics } from './Home'
 import { SubjectFilter } from './Library'
@@ -89,7 +90,11 @@ export function Stats() {
       </div>
       <SourcePicker subject={subject} value={scope} change={setScope} />
       <Metrics values={stats(events, sessions)} />
-      {(!subject || subject === 'oop-java') && <CourseCard stats />}
+      {courses
+        .filter((c) => !subject || subject === c.subject)
+        .map((c) => (
+          <CourseCard key={c.subject} subject={c.subject} stats />
+        ))}
       {scope.kind !== 'all' && !!sessions.length && (
         <p>
           Для смешанных занятий время рассчитано по доле выбранных заданий. В истории открывается полное

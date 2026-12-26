@@ -194,7 +194,8 @@ export function HistoryList({ items }: { items: Session[] }) {
     </div>
   )
 }
-import { CourseCard } from '../course/Links'
+import { courseFor } from '../course'
+import { CourseCard, CoursePicker } from '../course/Links'
 import { TodayPlan } from './Calendar'
 import { IconButton, Modal } from '../ui'
 import { useState } from 'react'
@@ -292,7 +293,7 @@ export function Home() {
         </div>
       </section>
       <TodayPlan />
-      {visible.some((v) => v.id === 'oop-java') && <CourseCard />}
+      <CoursePicker ids={visible.map((v) => v.id)} />
       <section className="stack">
         <div className="between flex-wrap">
           <h2>Быстрый старт</h2>
@@ -440,7 +441,7 @@ export function SubjectPage({ s }: { s: Subject }) {
               >
                 <Tile icon={modeIcons[mode]} />
                 <div>
-                  <strong>{s.id === 'oop-java' && mode === 'learn' ? 'С подсказками' : modes[mode]}</strong>
+                  <strong>{courseFor(s.id) && mode === 'learn' ? 'С подсказками' : modes[mode]}</strong>
                   <p>{modeText[mode]}</p>
                 </div>
               </button>
